@@ -711,3 +711,8 @@ code { background: var(--surface-2); padding: 2px 8px; border-radius: 6px; font-
 .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-day { min-width: 0; }
 .month-cal-simple .cal-grid { gap: 3px; }
+/* 일정 줄은 처음 디자인 그대로 한 줄로 — 오른쪽 작은 화살표만 */
+.chat-pin { padding: 8px 12px; font-size: 16px; line-height: 1.55; border-radius: 14px; color: var(--on-yellow-soft); background: var(--yellow-soft); }
+.chat-pin .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-pin-arrow { flex: none; font-size: 14px; opacity: 0.6; transition: transform 0.2s; }
+.chat-pin.open .chat-pin-arrow { transform: rotate(180deg); }

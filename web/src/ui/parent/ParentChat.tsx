@@ -119,7 +119,9 @@ export function ParentChat() {
               '가족 달력 보기'
             )}
           </span>
-          <span className="chat-pin-toggle">{calOpen ? '접기 ▲' : '달력 ▼'}</span>
+          <span className="chat-pin-arrow" aria-hidden>
+            ▾
+          </span>
         </button>
         <div className={`chat-cal ${calOpen ? 'open' : ''}`}>
           <div className="chat-cal-inner">{calOpen && <FamilyCalendar s={state} start={next?.startAt.slice(0, 10) ?? todayKey()} />}</div>
