@@ -388,3 +388,13 @@ legend.d-label { margin-bottom: 8px; }
 .steps li.done { color: #1A1A1A; border-color: var(--accent); }
 .photo-sample { background: #EDECE9 !important; color: #6B6B6B !important; }
 .toast { background: #1A1A1A; border-radius: 16px; }
+
+/* 자녀 화면 공감: 이모지 고르기 + 누가 눌렀는지 */
+.d-reacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.d-react { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 8px; border-radius: 999px; background: #F6F5F3; font-size: 13px; font-weight: 500; color: #4A4A4A; }
+.d-react.mine { background: #FFF1F0; color: #C93434; font-weight: 700; }
+.d-react-emoji { font-size: 16px; line-height: 1; }
+.d-react-wrap { position: relative; }
+.d-react-shade { position: fixed; inset: 0; z-index: 4; }
+.d-react-pop { top: auto; bottom: 44px; left: auto; right: -50px; }
+.react-pop button.on { background: #FFF1F0; }

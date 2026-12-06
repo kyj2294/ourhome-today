@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { formatRelative } from '../../domain/dates'
-import { type FamilyState, type Post, memberOf, nameOf, requestOf, scheduleOf, unreadCount } from '../../domain/models'
+import { type FamilyState, type Post, REACTIONS, memberOf, nameOf, requestOf, scheduleOf, unreadCount } from '../../domain/models'
 import * as R from '../../domain/rules'
 import { useStore } from '../../store/store'
 import { Avatar, PhotoStrip, ProfileMenu, RequestCard, ScheduleCard } from '../components/common'
@@ -62,8 +63,13 @@ export function PostCard({ post, s }: { post: Post; s: FamilyState }) {
   const navigate = useNavigate()
   const linkedRequest = requestOf(s, post.linkedRequestId)
   const linkedPlan = scheduleOf(s, post.linkedScheduleId)
-  const reactions = Object.values(post.reactions ?? {})
+  const [picking, setPicking] = useState(false)
+  const reactions = Object.entries(post.reactions ?? {})
   const mine = post.reactions?.[s.currentUserId]
+  const pick = (emoji: string) => {
+    run((st) => R.react(st, { kind: 'post', id: post.id }, emoji))
+    setPicking(false)
+  }
   return (
     <article className="d-post">
       <Link to={`/post/${post.id}`} className="d-post-head">
@@ -82,20 +88,39 @@ export function PostCard({ post, s }: { post: Post; s: FamilyState }) {
       {/* 원글과 연결된 부탁/일정: 담당·상태가 바뀌면 여기서도 같은 최신 정보를 보여준다. */}
       {linkedRequest && <RequestCard r={linkedRequest} s={s} />}
       {linkedPlan && <ScheduleCard p={linkedPlan} s={s} />}
+      {reactions.length > 0 && (
+        <div className="d-reacts" aria-label="공감한 가족">
+          {reactions.map(([who, e]) => (
+            <span key={who} className={`d-react ${who === s.currentUserId ? 'mine' : ''}`}>
+              <span className="d-react-emoji">{e}</span>
+              {who === s.currentUserId ? '나' : nameOf(s, who)}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="d-post-foot">
         <span className="d-post-meta">
           읽음 {post.readBy.length}명{post.comments.length > 0 && ` · 댓글 ${post.comments.length}`}
         </span>
         <div className="row" style={{ gap: 6 }}>
-          <button
-            type="button"
-            className={`d-pill-btn ${mine ? 'on' : ''}`}
-            aria-pressed={!!mine}
-            onClick={() => run((st) => R.react(st, { kind: 'post', id: post.id }, mine ?? '❤️'))}
-          >
-            <Icon name="heart" size={16} stroke={mine ? 'var(--accent)' : '#6B6B6B'} width={2} />
-            공감{reactions.length > 0 && ` ${reactions.length}`}
-          </button>
+          <div className="d-react-wrap">
+            {picking && (
+              <>
+                <div className="d-react-shade" onClick={() => setPicking(false)} />
+                <div className="react-pop d-react-pop" role="group" aria-label="공감 고르기">
+                  {REACTIONS.map((r) => (
+                    <button key={r.emoji} type="button" aria-label={r.label} className={mine === r.emoji ? 'on' : ''} onClick={() => pick(r.emoji)}>
+                      {r.emoji}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <button type="button" className={`d-pill-btn ${mine ? 'on' : ''}`} aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
+              {mine ? <span className="d-react-emoji">{mine}</span> : <Icon name="smilePlus" size={16} stroke="#6B6B6B" width={2} />}
+              공감{reactions.length > 0 && ` ${reactions.length}`}
+            </button>
+          </div>
           <button type="button" className="d-pill-btn" onClick={() => navigate(`/post/${post.id}`)}>
             <Icon name="speech" size={16} stroke="#6B6B6B" width={2} />
             댓글
