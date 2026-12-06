@@ -31,11 +31,16 @@ function BottomNav() {
   const { pathname } = useLocation()
   if (!TABS.some((t) => t.to === pathname)) return null
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="주 메뉴">
       {TABS.map((t) => (
         <NavLink key={t.to} to={t.to} end className={({ isActive }) => (isActive ? 'active' : '')}>
-          <Icon name={t.icon} />
-          <span>{t.label}</span>
+          {({ isActive }) => (
+            <>
+              {isActive && <span className="nav-bar" aria-hidden />}
+              <Icon name={t.icon} size={24} stroke={isActive ? '#1A1A1A' : '#6B6B6B'} width={isActive ? 2.2 : 2} />
+              <span>{t.label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { CARD_DESIGNS, type CardDesign, type CardTextStyle, cardOf } from '../../domain/models'
 import { compressImage } from '../../store/images'
 import { useStore } from '../../store/store'
+import { Icon } from './icons'
 
 /*
  * 카카오톡 선물하기 카드처럼: 정사각형 카드 위에 큰 글씨로 마음을 적는다.
@@ -118,67 +119,110 @@ export function CardEditor({ initial, onCancel, onConfirm }: { initial?: CardVal
   }
 
   return (
-    <div className="card-editor" role="dialog" aria-label="카드 만들기">
+    <div className="card-editor" role="dialog" aria-label="마음 카드">
       <header className="ce-bar">
-        <button onClick={onCancel}>취소</button>
-        <button
-          className="ce-aa"
-          onClick={() => setTextStyle(TEXT_STYLES[(TEXT_STYLES.indexOf(textStyle) + 1) % TEXT_STYLES.length])}
-          aria-label={`글씨 스타일: ${TEXT_STYLE_LABEL[textStyle]}`}
-        >
-          Aa
+        <button type="button" className="ce-cancel" onClick={onCancel}>
+          취소
         </button>
-        <button onClick={() => onConfirm({ design, message: message.trim(), photo: design === 'photo' ? photo : undefined, text: textStyle })} disabled={busy || (design === 'photo' && !photo)}>
+        <h1>마음 카드</h1>
+        <button
+          type="button"
+          className="ce-ok"
+          onClick={() => onConfirm({ design, message: message.trim(), photo: design === 'photo' ? photo : undefined, text: textStyle })}
+          disabled={busy || (design === 'photo' && !photo)}
+        >
           확인
         </button>
       </header>
 
-      <div className="ce-stage">
-        <button className="ce-arrow" onClick={() => step(-1)} aria-label="이전 디자인">
-          ‹
-        </button>
-        <CardFace design={design} photo={photo} textStyle={textStyle} size="lg">
-          <textarea
-            className="kcard-message kcard-input"
-            value={message}
-            maxLength={CARD_MAX}
-            rows={3}
-            placeholder="여기를 눌러 마음을 적어 보세요"
-            onChange={(e) => setMessage(e.target.value)}
-            aria-label="카드에 쓸 말"
-          />
-          <span className="kcard-count">
-            {message.length}/{CARD_MAX}
-          </span>
-        </CardFace>
-        <button className="ce-arrow" onClick={() => step(1)} aria-label="다음 디자인">
-          ›
-        </button>
-      </div>
-      <div className="ce-style-label">{TEXT_STYLE_LABEL[textStyle]} · Aa를 누르면 바뀌어요</div>
+      <section className="ce-preview" aria-label="카드 미리보기">
+        <div className="ce-stage">
+          <button type="button" className="ce-arrow" onClick={() => step(-1)} aria-label="이전 카드">
+            <Icon name="back" size={22} stroke="#FFFFFF" width={2.4} />
+          </button>
+          <div className="ce-card">
+            <CardFace design={design} photo={photo} textStyle={textStyle} size="lg">
+              <textarea
+                className="kcard-message kcard-input"
+                value={message}
+                maxLength={CARD_MAX}
+                rows={3}
+                placeholder="여기를 눌러 마음을 적어 보세요"
+                onChange={(e) => setMessage(e.target.value)}
+                aria-label="카드에 쓸 말"
+              />
+              <span className="kcard-count">
+                {message.length}/{CARD_MAX}
+              </span>
+            </CardFace>
+          </div>
+          <button type="button" className="ce-arrow" onClick={() => step(1)} aria-label="다음 카드">
+            <Icon name="next" size={22} stroke="#FFFFFF" width={2.4} />
+          </button>
+        </div>
+        <div className="ce-style">
+          <button
+            type="button"
+            className="ce-aa"
+            onClick={() => setTextStyle(TEXT_STYLES[(TEXT_STYLES.indexOf(textStyle) + 1) % TEXT_STYLES.length])}
+            aria-label={`글씨 바꾸기 (지금: ${TEXT_STYLE_LABEL[textStyle]})`}
+          >
+            Aa
+          </button>
+          <span>{TEXT_STYLE_LABEL[textStyle]} · Aa를 누르면 바뀌어요</span>
+        </div>
+      </section>
 
-      <div className="ce-strip">
-        <button className={`ce-thumb ce-photo-btn ${design === 'photo' ? 'on' : ''}`} onClick={() => (photo ? choose('photo') : fileInput.current?.click())} disabled={busy}>
-          {photo ? <span className="ce-photo-thumb" style={{ backgroundImage: `url(${photo})` }} /> : <span className="ce-photo-icon">📷</span>}
-          <span>{busy ? '불러오는 중' : photo ? '내 사진' : '내 사진 올리기'}</span>
-        </button>
-        {photo && (
-          <button className="ce-thumb ce-change-photo" onClick={() => fileInput.current?.click()}>
-            <span className="ce-photo-icon">🔄</span>
-            <span>사진 바꾸기</span>
+      <section className="ce-sheet" aria-label="카드 고르기">
+        <h2>어떤 마음을 보낼까요?</h2>
+        <div className="ce-grid">
+          <button type="button" className={`ce-thumb ${design === 'photo' ? 'on' : ''}`} onClick={() => (photo ? choose('photo') : fileInput.current?.click())} disabled={busy}>
+            <span className="ce-thumb-box">
+              {photo ? (
+                <span className="ce-photo-thumb" style={{ backgroundImage: `url(${photo})` }} />
+              ) : (
+                <span className="ce-photo-add">
+                  <Icon name="camera" size={24} stroke="#4A4A4A" width={2} />
+                </span>
+              )}
+              {design === 'photo' && <ThumbCheck />}
+            </span>
+            <span className="ce-thumb-label dim2">{busy ? '불러오는 중' : photo ? '내 사진' : '내 사진 올리기'}</span>
           </button>
-        )}
-        {CARD_DESIGNS.map((c) => (
-          <button key={c.id} className={`ce-thumb ${design === c.id ? 'on' : ''}`} onClick={() => choose(c.id)} aria-label={c.title}>
-            <MessageCard design={c.id} size="sm" />
-            <span>{c.title}</span>
-          </button>
-        ))}
-      </div>
+          {photo && (
+            <button type="button" className="ce-thumb" onClick={() => fileInput.current?.click()}>
+              <span className="ce-thumb-box">
+                <span className="ce-photo-add">
+                  <Icon name="camera" size={24} stroke="#4A4A4A" width={2} />
+                </span>
+              </span>
+              <span className="ce-thumb-label dim2">사진 바꾸기</span>
+            </button>
+          )}
+          {CARD_DESIGNS.map((c) => (
+            <button key={c.id} type="button" className={`ce-thumb ${design === c.id ? 'on' : ''}`} onClick={() => choose(c.id)} aria-pressed={design === c.id}>
+              <span className="ce-thumb-box">
+                <MessageCard design={c.id} size="sm" />
+                {design === c.id && <ThumbCheck />}
+              </span>
+              <span className="ce-thumb-label">{c.title}</span>
+            </button>
+          ))}
+        </div>
+      </section>
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files)} />
     </div>
   )
 }
+
+const ThumbCheck = () => (
+  <>
+    <span className="ce-thumb-ring" aria-hidden />
+    <span className="ce-thumb-check" aria-hidden>
+      <Icon name="check" size={12} stroke="#fff" width={3.5} />
+    </span>
+  </>
+)
 
 /** 입력 화면에 넣는 카드 칸: 미리보기 + 꾸미기/빼기 */
 export function CardSlot({ value, onChange, required = false, from }: { value?: CardValue; onChange: (v?: CardValue) => void; required?: boolean; from?: string }) {
@@ -187,23 +231,26 @@ export function CardSlot({ value, onChange, required = false, from }: { value?: 
     <div className="card-slot">
       {value ? (
         <>
-          <button className="card-slot-preview" onClick={() => setEditing(true)} aria-label="카드 꾸미기">
+          <button type="button" className="card-slot-preview" onClick={() => setEditing(true)} aria-label="카드 꾸미기">
             <MessageCard design={value.design} message={value.message} photo={value.photo} textStyle={value.text} from={from} />
           </button>
-          <div className="row gap8">
-            <button type="button" className="btn btn-tonal grow" onClick={() => setEditing(true)}>
-              🎨 카드 꾸미기
+          <div className={required ? 'card-slot-btns one' : 'card-slot-btns'}>
+            <button type="button" className="d-line-btn" onClick={() => setEditing(true)}>
+              <Icon name="palette" size={18} stroke="#1A1A1A" width={2} />
+              카드 꾸미기
             </button>
             {!required && (
-              <button type="button" className="btn btn-text" onClick={() => onChange(undefined)}>
+              <button type="button" className="d-line-btn soft" onClick={() => onChange(undefined)}>
+                <Icon name="close" size={18} stroke="#4A4A4A" width={2} />
                 카드 빼기
               </button>
             )}
           </div>
         </>
       ) : (
-        <button type="button" className="btn btn-outline card-slot-add" onClick={() => setEditing(true)}>
-          💌 카드로 꾸며서 보내기
+        <button type="button" className="card-slot-add" onClick={() => setEditing(true)}>
+          <Icon name="cardHeart" size={20} stroke="var(--accent)" width={2.2} />
+          카드로 꾸며서 보내기
         </button>
       )}
       {editing && (

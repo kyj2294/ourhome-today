@@ -668,6 +668,26 @@ export function answerQuestion(s: FamilyState, ctx: Ctx, id: string, option: str
 }
 
 // ---------------------------------------------------------------------------
+// 공감 (이모지 반응) — 같은 걸 다시 누르면 취소, 다른 걸 누르면 바꾼다
+// ---------------------------------------------------------------------------
+
+export function react(s: FamilyState, target: { kind: 'post' | 'question'; id: string }, emoji: string): Outcome {
+  const me = s.currentUserId
+  const toggle = (r: Record<string, string> | undefined) => {
+    const next = { ...(r ?? {}) }
+    if (next[me] === emoji) delete next[me]
+    else next[me] = emoji
+    return next
+  }
+  if (target.kind === 'post') {
+    if (!postOf(s, target.id)) return reject('게시물을 찾을 수 없어요.')
+    return { ok: true, state: { ...s, posts: s.posts.map((p) => (p.id === target.id ? { ...p, reactions: toggle(p.reactions) } : p)) } }
+  }
+  if (!questionOf(s, target.id)) return reject('질문을 찾을 수 없어요.')
+  return { ok: true, state: { ...s, questions: s.questions.map((q) => (q.id === target.id ? { ...q, reactions: toggle(q.reactions) } : q)) } }
+}
+
+// ---------------------------------------------------------------------------
 // 알림
 // ---------------------------------------------------------------------------
 

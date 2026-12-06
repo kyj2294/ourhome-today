@@ -241,6 +241,20 @@ describe('카드', () => {
   })
 })
 
+describe('공감', () => {
+  it('누르면 남고, 같은 걸 다시 누르면 취소, 다른 걸 누르면 바뀐다', () => {
+    as(MOM)
+    run(R.react(s, { kind: 'post', id: 'p1' }, '👍'))
+    expect(s.posts.find((p) => p.id === 'p1')!.reactions).toEqual({ [MOM]: '👍' })
+    run(R.react(s, { kind: 'post', id: 'p1' }, '❤️'))
+    expect(s.posts.find((p) => p.id === 'p1')!.reactions).toEqual({ [MOM]: '❤️' })
+    run(R.react(s, { kind: 'post', id: 'p1' }, '❤️'))
+    expect(s.posts.find((p) => p.id === 'p1')!.reactions).toEqual({})
+    run(R.react(s, { kind: 'question', id: 'q1' }, '👏'))
+    expect(s.questions.find((q) => q.id === 'q1')!.reactions).toEqual({ [MOM]: '👏' })
+  })
+})
+
 describe('구성원', () => {
   it('전화번호를 등록하고 잘못된 번호는 거절한다', () => {
     expect(run(R.setMemberPhone(s, MOM, '010-1234-5678')).ok).toBe(true)

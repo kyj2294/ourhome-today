@@ -1,50 +1,35 @@
 /* 우리집 오늘 — 따뜻한 집 느낌의 모바일 우선 스타일 */
 :root {
-  --primary: #e07a3f;
-  --on-primary: #fff;
-  --primary-soft: #ffdcc7;
-  --on-primary-soft: #5a2400;
-  --green-soft: #d7ebdb;
-  --on-green-soft: #1d4a2a;
-  --yellow-soft: #ffe8a3;
-  --on-yellow-soft: #4a3b00;
-  --red-soft: #ffdad6;
-  --on-red-soft: #8c1d18;
-  --bg: #fff8f1;
-  --surface: #fff1e6;
-  --surface-2: #faebdf;
-  --text: #3d2c22;
-  --muted: #7a685c;
-  --line: #ead7c9;
-  --danger: #b3261e;
-  --radius: 18px;
-  --shadow: 0 1px 2px rgb(61 44 34 / 0.06), 0 4px 16px rgb(61 44 34 / 0.05);
-  --max: 560px;
+  /* 디자인 시안 토큰 */
+  --accent: #FF5A5A;
+  --accent-ink: #C93434;
+  --accent-soft: #FFF1F0;
+  --accent-pink: #FFE4E2;
+  --ink: #1A1A1A;
+  --primary: #1A1A1A;
+  --on-primary: #FFFFFF;
+  --primary-soft: #FFF1F0;
+  --on-primary-soft: #C93434;
+  --green-soft: #F6F5F3;
+  --on-green-soft: #1A1A1A;
+  --yellow-soft: #FFF1F0;
+  --on-yellow-soft: #C93434;
+  --red-soft: #FFE4E2;
+  --on-red-soft: #C93434;
+  --bg: #F6F5F3;
+  --surface: #FFFFFF;
+  --surface-2: #F6F5F3;
+  --chip: #EDECE9;
+  --text: #1A1A1A;
+  --text-2: #4A4A4A;
+  --muted: #6B6B6B;
+  --line: #EDEDED;
+  --line-2: #E0E0E0;
+  --danger: #C93434;
+  --radius: 22px;
+  --shadow: none;
+  --max: 480px;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #ffb68d;
-    --on-primary: #4a1d00;
-    --primary-soft: #6b3210;
-    --on-primary-soft: #ffdcc7;
-    --green-soft: #2b4a33;
-    --on-green-soft: #d7ebdb;
-    --yellow-soft: #574500;
-    --on-yellow-soft: #ffe8a3;
-    --red-soft: #6b1f1a;
-    --on-red-soft: #ffdad6;
-    --bg: #1c1612;
-    --surface: #272019;
-    --surface-2: #30281f;
-    --text: #f1e4da;
-    --muted: #b8a698;
-    --line: #43372d;
-    --danger: #ffb4ab;
-    --shadow: none;
-    color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -52,7 +37,7 @@ html, body { margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -501,13 +486,13 @@ code { background: var(--surface-2); padding: 2px 8px; border-radius: 6px; font-
 .cal-dots { display: flex; gap: 3px; min-height: 7px; }
 .cal-dots i, .cal-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .dot-schedule { background: var(--primary); }
-.dot-request { background: #e0b100; }
-.dot-routine { background: #5e8c6a; }
+.dot-request { background: var(--accent); }
+.dot-routine { background: #FFB4AE; }
 .cal-legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); justify-content: center; }
 .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cal-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .cal-item-time { font-size: 13px; font-weight: 800; color: var(--primary); min-width: 64px; }
-.cal-item-routine { background: var(--green-soft); color: var(--on-green-soft); border-color: transparent; }
+.cal-item-routine { background: #FFF1F0; color: #C93434; border-color: transparent; }
 
 /* ───────── 자동화 (알람) ───────── */
 .alarm { background: var(--surface); border-radius: 20px; padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow); }

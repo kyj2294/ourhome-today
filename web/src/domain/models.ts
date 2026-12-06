@@ -46,6 +46,8 @@ export interface Post {
   /** 읽음은 의사 표현·담당과 별개로 기록한다. */
   readBy: string[]
   comments: Comment[]
+  /** 공감 (구성원 id → 이모지) */
+  reactions?: Record<string, string>
   linkedRequestId?: string
   linkedScheduleId?: string
 }
@@ -187,6 +189,8 @@ export interface FamilyQuestion {
   /** 답 버튼 2~3개 */
   options: string[]
   answers: Record<string, QuestionAnswer>
+  /** 공감 (구성원 id → 이모지) */
+  reactions?: Record<string, string>
   createdAt: string
 }
 
@@ -229,6 +233,16 @@ export function describeTime(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
   return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}시${m ? ` ${m}분` : ''}`
 }
+
+/** 공감으로 고를 수 있는 이모지 */
+export const REACTIONS: { emoji: string; label: string }[] = [
+  { emoji: '👍', label: '좋아요' },
+  { emoji: '👏', label: '박수' },
+  { emoji: '👌', label: '오케이' },
+  { emoji: '❤️', label: '하트' },
+  { emoji: '😊', label: '웃는 얼굴' },
+  { emoji: '😢', label: '슬퍼요' },
+]
 
 /** 질문 빠른 선택 (자녀 화면) */
 export const QUESTION_PRESETS: { icon: string; text: string; options: string[] }[] = [

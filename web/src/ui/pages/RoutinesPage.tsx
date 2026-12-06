@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { CARD_DESIGNS, DAY_LABELS, QUESTION_PRESETS, type Routine, cardOf, describeDays, describeTime, nameOf } from '../../domain/models'
+import { CARD_DESIGNS, DAY_LABELS, QUESTION_PRESETS, type Routine, cardOf, describeDays, describeTime, memberOf, nameOf } from '../../domain/models'
 import * as R from '../../domain/rules'
 import { useStore } from '../../store/store'
 import { type CardValue, CardSlot } from '../components/cards'
-import { AudiencePicker, Empty, Modal, TopBar } from '../components/common'
+import { AudiencePicker, Avatar, Modal, TopBar } from '../components/common'
+import { Icon, type IconName, iconForText } from '../components/icons'
 import { cardFields, cardValueOf, defaultTargets } from '../components/questions'
 
 /*
@@ -25,11 +26,11 @@ interface Draft {
 }
 
 const ALL = [0, 1, 2, 3, 4, 5, 6]
-const TEMPLATES: { label: string; draft: Omit<Draft, 'targets'> }[] = [
-  { label: '💊 아침·저녁 약 확인', draft: { days: ALL, times: ['08:00', '20:00'], action: 'question', text: '약 드셨어요?', options: [...QUESTION_PRESETS[0].options], card: cardValueOf('pill') } },
-  { label: '🍚 점심 식사 확인', draft: { days: ALL, times: ['12:30'], action: 'question', text: '점심 드셨어요?', options: ['먹었어요', '아직이요'], card: cardValueOf('meal') } },
-  { label: '💧 물 마실 시간 알림', draft: { days: ALL, times: ['10:00', '15:00'], action: 'reminder', text: '💧 물 한 잔 드실 시간이에요', options: [] } },
-  { label: '🌙 저녁 잘 자요 카드', draft: { days: ALL, times: ['21:00'], action: 'card', text: '잘 자요', options: ['고마워 ❤️', '나도 사랑해 😊'], card: cardValueOf('night') } },
+const TEMPLATES: { label: string; icon: IconName; draft: Omit<Draft, 'targets'> }[] = [
+  { label: '아침·저녁 약 확인', icon: 'pill', draft: { days: ALL, times: ['08:00', '20:00'], action: 'question', text: '약 드셨어요?', options: [...QUESTION_PRESETS[0].options], card: cardValueOf('pill') } },
+  { label: '점심 식사 확인', icon: 'bowl', draft: { days: ALL, times: ['12:30'], action: 'question', text: '점심 드셨어요?', options: ['먹었어요', '아직이요'], card: cardValueOf('meal') } },
+  { label: '물 마실 시간 알림', icon: 'water', draft: { days: ALL, times: ['10:00', '15:00'], action: 'reminder', text: '💧 물 한 잔 드실 시간이에요', options: [] } },
+  { label: '저녁 잘 자요 카드', icon: 'moon', draft: { days: ALL, times: ['21:00'], action: 'card', text: '잘 자요', options: ['고마워 ❤️', '나도 사랑해 😊'], card: cardValueOf('night') } },
 ]
 
 const ACTION_INFO: Record<Action, { icon: string; label: string; desc: string }> = {
@@ -66,42 +67,68 @@ export function RoutinesPage() {
 
   return (
     <>
-      <TopBar title="자동화" />
-      <main className="page detail">
-        <p className="hint">알람처럼 시간을 정해 두면 그때마다 부모님 화면에 질문·카드·알림이 떠요. 부모님은 버튼 하나로 답해요.</p>
-
-        {mine.length === 0 && <Empty>아직 만든 자동화가 없어요</Empty>}
-        {mine.map((r) => (
-          <AlarmRow key={r.id} r={r} onEdit={() => edit(r)} />
-        ))}
-
-        <button className="btn btn-primary" onClick={() => startNew()}>
-          + 새 자동화 만들기
-        </button>
-        <h3 className="section">추천</h3>
-        <div className="template-grid">
-          {TEMPLATES.map((t) => (
-            <button key={t.label} className="template-card" onClick={() => startNew(t)}>
-              <b>{t.label}</b>
-              <span className="muted small">
-                {describeDays(t.draft.days)} · {t.draft.times.map(describeTime).join(', ')}
-              </span>
+      <TopBar title="자동화" desc="알람처럼 시간을 정해 두면 그때마다 부모님 화면에 질문·카드·알림이 떠요. 부모님은 버튼 하나로 답해요." />
+      <main className="d-auto">
+        {mine.length === 0 ? (
+          <section className="d-box d-auto-empty">
+            <span className="tile56">
+              <Icon name="alarm" size={28} stroke="var(--accent)" width={2.2} />
+            </span>
+            <p>아직 만든 자동화가 없어요</p>
+            <button type="button" className="d-big-btn dark wide" onClick={() => startNew()}>
+              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 자동화 만들기
             </button>
-          ))}
-        </div>
+          </section>
+        ) : (
+          <section className="d-auto-mine">
+            {mine.map((r) => (
+              <AlarmRow key={r.id} r={r} onEdit={() => edit(r)} />
+            ))}
+            <button type="button" className="d-big-btn dark wide" onClick={() => startNew()}>
+              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 자동화 만들기
+            </button>
+          </section>
+        )}
+
+        <section className="d-auto-sec">
+          <h2 className="d-h2">추천</h2>
+          <div className="d-grid2">
+            {TEMPLATES.map((t) => (
+              <button key={t.label} type="button" className="d-tpl" onClick={() => startNew(t)}>
+                <span className="tile36">
+                  <Icon name={t.icon} size={20} stroke="var(--accent)" width={2.2} />
+                </span>
+                <span className="d-tpl-text">
+                  <b>{t.label}</b>
+                  <span>
+                    {describeDays(t.draft.days)} · {t.draft.times.map(describeTime).join(', ')}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {others.length > 0 && (
-          <>
-            <h3 className="section">다른 가족이 만든 자동화</h3>
+          <section className="d-auto-sec">
+            <h2 className="d-h2">다른 가족이 만든 자동화</h2>
             {others.map((r) => (
-              <div key={r.id} className="alarm alarm-readonly">
-                <div className="alarm-times">{r.times.map(describeTime).join(' · ')}</div>
-                <div className="muted small">
-                  {describeDays(r.days)} · {ACTION_INFO[actionOf(r)].icon} {r.text} — {nameOf(state, r.ownerId)}
+              <article key={r.id} className="d-box d-other-auto">
+                <div className="d-other-main">
+                  <span className="d-other-time">{r.times.map(describeTime).join(' · ')}</span>
+                  <span className="d-other-what">
+                    <b>{describeDays(r.days)}</b>·
+                    <Icon name={iconForText(r.text)} size={16} stroke="var(--accent)" width={2.2} />
+                    {r.text}
+                  </span>
                 </div>
-              </div>
+                <span className="d-owner">
+                  <Avatar member={memberOf(state, r.ownerId)} size={24} />
+                  {nameOf(state, r.ownerId)}
+                </span>
+              </article>
             ))}
-          </>
+          </section>
         )}
       </main>
       {draft && <AutomationWizard initial={draft} onClose={() => setDraft(null)} />}

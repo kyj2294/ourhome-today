@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { todayKey } from '../../domain/dates'
 import { TOGETHER_FILTERS, type TogetherFilter, togetherItems } from '../../domain/together'
 import { useStore } from '../../store/store'
+import { Icon } from '../components/icons'
 import { Empty, RequestCard, ScheduleCard, TopBar } from '../components/common'
 
 const EMPTY: Record<TogetherFilter, string> = {
@@ -49,11 +50,13 @@ export function TogetherPage() {
         )}
         {items.length === 0 && <Empty>{EMPTY[filter]}</Empty>}
         <div className="row gap8 new-actions">
-          <Link to="/request/new" className="btn btn-tonal grow">
-            🙏 가족에게 부탁하기
+          <Link to="/request/new" className="d-big-btn accent grow">
+            <Icon name="heart" size={20} stroke="#1A1A1A" width={2.2} />
+            부탁하기
           </Link>
-          <Link to="/schedule/new" className="btn btn-tonal grow">
-            📅 일정 제안하기
+          <Link to="/schedule/new" className="d-big-btn dark grow">
+            <Icon name="calendar" size={20} stroke="#FFFFFF" width={2.2} />
+            일정 제안
           </Link>
         </div>
       </main>

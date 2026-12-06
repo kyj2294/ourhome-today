@@ -15,14 +15,28 @@ import {
   scheduleStatusLabel,
   unreadCount,
 } from '../../domain/models'
+import geraniumUrl from '../../assets/sample-geranium.jpg'
+import walkUrl from '../../assets/sample-walk.jpg'
 import { useStore } from '../../store/store'
 import { Icon } from './icons'
+
+/** 샘플 사진 ('asset:이름') */
+const ASSET_PHOTOS: Record<string, string> = { walk: walkUrl, geranium: geraniumUrl }
+
+/** 디자인 시안의 가족별 아바타 색 [바탕, 글자] */
+const AVATAR_COLORS: Record<string, [string, string]> = {
+  m_mom: ['#FF5A5A', '#FFFFFF'],
+  m_dad: ['#1A1A1A', '#FFFFFF'],
+  m_minsu: ['#FFE4E2', '#C93434'],
+  m_jieun: ['#E6E6E6', '#1A1A1A'],
+}
+export const avatarColors = (m?: Member): [string, string] => (m && AVATAR_COLORS[m.id]) || [m?.color ?? '#9e9e9e', '#FFFFFF']
 
 export function Avatar({ member, size = 40 }: { member?: Member; size?: number }) {
   return (
     <span
       className="avatar"
-      style={{ width: size, height: size, background: member?.color ?? '#9e9e9e', fontSize: size * 0.42 }}
+      style={{ width: size, height: size, background: avatarColors(member)[0], color: avatarColors(member)[1], fontSize: size * 0.42 }}
       aria-hidden
     >
       {member?.name.slice(0, 1) ?? '?'}
@@ -32,6 +46,7 @@ export function Avatar({ member, size = 40 }: { member?: Member; size?: number }
 
 /** 사진 한 장. "sample:" 값은 시연용 자리표시로 그린다. */
 export function Photo({ src, className = '', onClick }: { src: string; className?: string; onClick?: () => void }) {
+  if (src.startsWith('asset:')) src = ASSET_PHOTOS[src.slice(6)] ?? src
   if (src.startsWith('sample:')) {
     return (
       <div className={`photo photo-sample ${className}`} onClick={onClick}>
@@ -90,15 +105,21 @@ export function RequestCard({ r, s }: { r: FamilyRequest; s: FamilyState }) {
   const assignee = r.assigneeId ? `${nameOf(s, r.assigneeId)}님이 맡음` : '담당 없음'
   return (
     <Link to={`/request/${r.id}`} className="item-card">
-      <span className="item-icon">{r.purchase ? '🛒' : '🙏'}</span>
+      <span className="item-icon">
+        <Icon name="heart" size={22} stroke="var(--accent)" width={2.2} />
+      </span>
       <span className="item-body">
-        <span className="item-kind">{r.purchase ? '구매 부탁' : '부탁'}</span>
+        <span className="item-kind-row">
+          <span className="item-kind">{r.purchase ? '구매 부탁' : '부탁'}</span>
+          <RequestBadge r={r} />
+        </span>
         <span className="item-title">{r.title}</span>
         <span className="item-sub">
-          {nameOf(s, r.requesterId)}님 · {formatDue(r.dueDate)} · {assignee}
+          {nameOf(s, r.requesterId)}님 · {formatDue(r.dueDate)}
         </span>
+        <span className="item-sub2">{assignee}</span>
       </span>
-      <RequestBadge r={r} />
+      <Icon name="chevronRight" size={18} stroke="#6B6B6B" width={2.4} />
     </Link>
   )
 }
@@ -108,21 +129,27 @@ export function ScheduleCard({ p, s }: { p: SchedulePlan; s: FamilyState }) {
   const available = p.audienceIds.filter((id) => currentResponse(p, id)?.availability === 'AVAILABLE').length
   const waiting = p.audienceIds.filter((id) => !currentResponse(p, id)).length
   const kind = needsReconfirm(p, me)
-    ? '일정 · 시간이 바뀌어 다시 확인해 주세요'
+    ? '일정 · 시간이 바뀌었어요'
     : p.audienceIds.includes(me) && !currentResponse(p, me) && !p.canceled
       ? '일정 · 내 응답 필요'
       : '일정'
   return (
     <Link to={`/schedule/${p.id}`} className="item-card">
-      <span className="item-icon">📅</span>
+      <span className="item-icon">
+        <Icon name="calendarLine" size={22} stroke="var(--accent)" width={2.2} />
+      </span>
       <span className="item-body">
-        <span className={`item-kind ${kind !== '일정' ? 'item-kind-alert' : ''}`}>{kind}</span>
+        <span className="item-kind-row">
+          <span className="item-kind">{kind}</span>
+          <ScheduleBadge p={p} />
+        </span>
         <span className="item-title">{p.title}</span>
-        <span className="item-sub">
-          {formatDateTime(p.startAt)} · 가능 {available}명 · {waiting > 0 ? `응답 대기 ${waiting}명` : '모두 응답'}
+        <span className="item-sub">{formatDateTime(p.startAt)}</span>
+        <span className="item-sub2">
+          가능 {available}명 · {waiting > 0 ? `응답 대기 ${waiting}명` : '모두 응답'}
         </span>
       </span>
-      <ScheduleBadge p={p} />
+      <Icon name="chevronRight" size={18} stroke="#6B6B6B" width={2.4} />
     </Link>
   )
 }
@@ -150,10 +177,10 @@ export function SourcePostPreview({ post, s, link = true }: { post: Post; s: Fam
   )
 }
 
-/** 공유 대상(가족) 고르기 */
+/** 공유 대상(가족) 고르기 — 고르면 검은 테두리 + 체크 */
 export function AudiencePicker({ s, value, onChange }: { s: FamilyState; value: string[]; onChange: (v: string[]) => void }) {
   return (
-    <div className="chips">
+    <div className="d-targets">
       {s.members
         .filter((m) => m.id !== s.currentUserId)
         .map((m) => {
@@ -162,10 +189,17 @@ export function AudiencePicker({ s, value, onChange }: { s: FamilyState; value: 
             <button
               type="button"
               key={m.id}
-              className={`chip ${on ? 'chip-on' : ''}`}
+              aria-pressed={on}
+              className={`d-target ${on ? 'on' : ''}`}
               onClick={() => onChange(on ? value.filter((v) => v !== m.id) : [...value, m.id])}
             >
-              <Avatar member={m} size={20} /> {m.name}
+              <Avatar member={m} size={32} />
+              {m.name}
+              {on && (
+                <span className="d-target-check" aria-hidden>
+                  <Icon name="check" size={12} stroke="#fff" width={3.5} />
+                </span>
+              )}
             </button>
           )
         })}
@@ -173,49 +207,96 @@ export function AudiencePicker({ s, value, onChange }: { s: FamilyState; value: 
   )
 }
 
-/** 상단 바. back=true면 뒤로가기, 아니면 알림 종 */
-export function TopBar({ title, subtitle, back, actions }: { title: string; subtitle?: string; back?: boolean; actions?: ReactNode }) {
+/** 상단 바. back=true면 뒤로가기 + 제목, 아니면 큰 제목 + 알림 종 (desc는 제목 아래 설명) */
+export function TopBar({ title, subtitle, back, actions, desc }: { title: string; subtitle?: string; back?: boolean; actions?: ReactNode; desc?: ReactNode }) {
   const navigate = useNavigate()
   const { state } = useStore()
   const unread = unreadCount(state)
   return (
-    <header className="topbar">
-      {back && (
-        <button className="icon-btn" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="뒤로">
-          <Icon name="back" />
-        </button>
-      )}
-      <div className="topbar-title">
-        <h1>{title}</h1>
-        {subtitle && <span className="subtitle">{subtitle}</span>}
+    <header className={`topbar ${back ? 'topbar-back' : 'topbar-tab'}`}>
+      <div className="topbar-row">
+        {back && (
+          <button className="icon-btn" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="뒤로">
+            <Icon name="back" size={24} width={2.4} />
+          </button>
+        )}
+        <div className="topbar-title">
+          <h1>{title}</h1>
+          {subtitle && <span className="subtitle">{subtitle}</span>}
+        </div>
+        {actions}
+        {!back && (
+          <Link to="/notifications" className="d-bell" aria-label={unread ? `알림 ${unread}개` : '알림'}>
+            <Icon name="bell" size={22} width={2} />
+            {unread > 0 && <span className="d-bell-dot" />}
+          </Link>
+        )}
       </div>
-      {actions}
-      {!back && (
-        <Link to="/notifications" className="icon-btn bell" aria-label="알림">
-          <Icon name="bell" />
-          {unread > 0 && <span className="dot">{unread}</span>}
-        </Link>
-      )}
+      {desc && <p className="topbar-desc">{desc}</p>}
     </header>
   )
 }
 
-/** 간단한 대화상자 */
+/** 아래에서 올라오는 시트 (디자인 시안 '물어보기' 모양) */
 export function Modal({ title, children, onClose, footer }: { title: string; children: ReactNode; onClose: () => void; footer: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
   }, [onClose])
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <h2>{title}</h2>
+      <section className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-grab" aria-hidden>
+          <span />
+        </div>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="modal-x" onClick={onClose} aria-label="닫기">
+            <Icon name="close" size={22} width={2.4} />
+          </button>
+        </div>
         <div className="modal-body">{children}</div>
-        <div className="modal-footer">{footer}</div>
-      </div>
+        <footer className="modal-footer">{footer}</footer>
+      </section>
     </div>
   )
 }
+
+/** 머리말 오른쪽 프로필 버튼: 누르면 '다른 사람으로 바꾸기' */
+export function ProfileMenu() {
+  const { state, signOut } = useStore()
+  const [open, setOpen] = useState(false)
+  const me = memberOf(state, state.currentUserId)
+  return (
+    <div className="mom-me-wrap">
+      <button type="button" className="d-me" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <Avatar member={me} size={26} />
+        <b>{me?.name}</b>
+        <Icon name="chevronDown" size={14} stroke="#6B6B6B" width={2.5} />
+      </button>
+      {open && (
+        <div className="d-menu" role="menu">
+          <button role="menuitem" onClick={() => signOut()}>
+            다른 사람으로 바꾸기
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 정보 안내 한 줄 (i 아이콘 + 회색 글) */
+export const InfoHint = ({ children }: { children: ReactNode }) => (
+  <p className="d-hint">
+    <Icon name="info" size={16} stroke="#6B6B6B" width={2} />
+    <span>{children}</span>
+  </p>
+)
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>

@@ -34,8 +34,8 @@ export function sampleState(now: Date = new Date()): FamilyState {
       {
         id: 'p1',
         authorId: MOM,
-        text: '베란다 화분에 꽃이 피었어요 🌸 올해는 유난히 일찍 피네.',
-        photos: ['sample:꽃 핀 베란다 화분'],
+        text: '겨울에도 꽃이 이렇게 이쁘게 피었다. 주말에 오면 보여줄게.',
+        photos: ['asset:geranium'],
         createdAt: ago(2),
         readBy: [MOM, JIEUN, DAD],
         comments: [{ id: 'c1', authorId: JIEUN, text: '와 예쁘다! 다음에 가면 직접 볼래요', createdAt: ago(1) }],
@@ -45,7 +45,7 @@ export function sampleState(now: Date = new Date()): FamilyState {
         id: 'p2',
         authorId: MOM,
         text: '요즘 물맛이 좀 달라졌네. 정수기 필터 바꿀 때가 됐나 봐.',
-        photos: ['sample:정수기 필터 사진'],
+        photos: [],
         createdAt: ago(5),
         readBy: [MOM, DAD],
         comments: [],
@@ -62,12 +62,22 @@ export function sampleState(now: Date = new Date()): FamilyState {
         comments: [],
         linkedScheduleId: 's1',
       },
+      // 엄마의 아침 소식 (사진)
+      {
+        id: 'p5',
+        authorId: MOM,
+        text: '얘들아, 어제 눈이 와서 오늘 추워졌으니 잘 챙겨 입고 출근해라',
+        photos: ['asset:walk'],
+        createdAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 30).toISOString(),
+        readBy: [MOM, MINSU, JIEUN],
+        comments: [],
+      },
       // 4) 연결 없는 일상 소식
       {
         id: 'p4',
         authorId: DAD,
         text: '오늘 아침 동네 뒷산. 공기가 차가워졌다.',
-        photos: ['sample:아침 산책길', 'sample:산 정상 풍경'],
+        photos: [],
         createdAt: ago(27),
         readBy: [DAD, MOM],
         comments: [],
@@ -140,6 +150,18 @@ export function sampleState(now: Date = new Date()): FamilyState {
         options: ['먹었어요', '아직이요', '이따 먹을게요'],
         answers: { [DAD]: { option: '먹었어요', at: ago(0.5) } },
         createdAt: ago(1),
+      },
+      // 민수가 보낸 식사 카드 (아직 답 전)
+      {
+        id: 'q2',
+        askerId: MINSU,
+        targetIds: [MOM, DAD],
+        card: 'meal',
+        message: '식사 거르지 마시고 맛있게 드세요',
+        text: '식사하셨어요?',
+        options: ['먹었어요', '아직이요'],
+        answers: {},
+        createdAt: ago(0.25),
       },
     ],
     // 자동 안부: 지은이 매일 아침 8시·저녁 8시에 약 확인

@@ -4,6 +4,7 @@ import { type Ctx, type Outcome, fireDueRoutines } from '../domain/rules'
 import { SCHEMA_VERSION, sampleState } from '../domain/sample'
 import { fetchFamily, logout as apiLogout, myMemberId, notifySaved, saveFamily, subscribeFamily, uploadPhoto } from '../remote/api'
 import { type Pending, applyPending, makeReplayCtx } from '../remote/sync'
+import { Splash } from '../ui/components/Splash'
 
 /**
  * 앱 상태 저장소 — Supabase에 가족 문서 하나를 두고 가족 모두가 함께 쓴다.
@@ -204,9 +205,9 @@ export function StoreProvider({
     setMemberId(null)
   }, [])
 
-  if (memberId === undefined) return <div className="splash">우리집 오늘</div>
+  if (memberId === undefined) return <Splash />
   if (memberId === null) return <>{login(load)}</>
-  if (!view) return <div className="splash">불러오는 중…</div>
+  if (!view) return <Splash />
   return <StoreContext.Provider value={{ state: view, run, toast: onToast, resetDemo, uploadImage, signOut, saving }}>{children}</StoreContext.Provider>
 }
 

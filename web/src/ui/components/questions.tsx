@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { formatRelative } from '../../domain/dates'
 import { josa } from '../../domain/korean'
 import {
@@ -18,7 +18,8 @@ import * as R from '../../domain/rules'
 import { useStore } from '../../store/store'
 import { CallButton } from './call'
 import { type CardValue, CardSlot, MessageCard } from './cards'
-import { AudiencePicker, Avatar, Badge, Modal } from './common'
+import { AudiencePicker, Avatar, InfoHint, Modal } from './common'
+import { Icon, type IconName, iconForText } from './icons'
 
 /** 질문 빠른 선택에 어울리는 카드 */
 const PRESET_CARD: Record<string, CardDesign> = { '💊': 'pill', '🍚': 'meal', '😊': 'cheer', '🏥': 'cheer' }
@@ -45,14 +46,16 @@ export function defaultTargets(s: FamilyState): string[] {
   return parents.length ? parents : s.members.filter((m) => m.id !== s.currentUserId).map((m) => m.id)
 }
 
-/** 질문·카드·자동 안부가 함께 쓰는 입력 칸 */
+/** 질문·카드·자동 안부가 함께 쓰는 입력 칸 (디자인 시안 '물어보기') */
 export function QuestionFields({ form, setForm, cardMode = false }: { form: QuestionForm; setForm: (f: QuestionForm) => void; cardMode?: boolean }) {
   const { state } = useStore()
   const options = [...form.options, '', ''].slice(0, 3)
   return (
     <>
-      <div className="field">
-        <span>{cardMode ? '카드' : '카드 (선택)'}</span>
+      <div className="d-field">
+        <span className="d-label">
+          카드 {!cardMode && <span className="d-label-sub">(선택)</span>}
+        </span>
         <CardSlot
           value={form.card}
           required={cardMode}
@@ -61,70 +64,84 @@ export function QuestionFields({ form, setForm, cardMode = false }: { form: Ques
         />
       </div>
       {!cardMode && (
-        <label className="field">
-          <span>질문</span>
-          <input className="input" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="예: 오늘 산책 다녀오셨어요?" />
+        <label className="d-field">
+          <span className="d-label">질문</span>
+          <input className="d-input d-input-q" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="예: 오늘 산책 다녀오셨어요?" />
         </label>
       )}
-      <div className="field">
-        <span>답 버튼 (2~3개)</span>
+      <fieldset className="d-field">
+        <legend className="d-label">
+          답 버튼 <span className="d-label-sub">(2~3개)</span>
+        </legend>
         {options.map((o, i) => (
-          <input
-            key={i}
-            className="input"
-            value={o}
-            placeholder={i === 2 ? '세 번째 버튼 (선택)' : `버튼 ${i + 1}`}
-            onChange={(e) => setForm({ ...form, options: options.map((x, j) => (j === i ? e.target.value : x)) })}
-          />
+          <div key={i} className="d-num-row">
+            <span className="d-num" aria-hidden>
+              {i + 1}
+            </span>
+            <input
+              className="d-input"
+              value={o}
+              aria-label={`답 버튼 ${i + 1}`}
+              placeholder={i === 2 ? '세 번째 버튼 (선택)' : `버튼 ${i + 1}`}
+              onChange={(e) => setForm({ ...form, options: options.map((x, j) => (j === i ? e.target.value : x)) })}
+            />
+          </div>
         ))}
-      </div>
-      <div className="field">
-        <span>누구에게</span>
+      </fieldset>
+      <fieldset className="d-field">
+        <legend className="d-label">누구에게</legend>
         <AudiencePicker s={state} value={form.targets} onChange={(targets) => setForm({ ...form, targets })} />
-      </div>
+      </fieldset>
     </>
   )
 }
 
+const PRESET_ICON: Record<string, IconName> = { '💊': 'pill', '🍚': 'bowl', '😊': 'smile', '🏥': 'hospital' }
+
 /**
- * 안부 묻기 (자녀 화면 맨 위)
- * "약 드셨어요?" 같은 질문, 마음 카드, 자동 안부(알람)로 들어가는 입구.
+ * 엄마·아빠께 물어보기 (자녀 화면 맨 위)
+ * "약 드셨어요?" 같은 질문, 마음 카드, 자동화(알람)로 들어가는 입구.
  */
 export function AskParentsCard() {
   const { state } = useStore()
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<{ form: QuestionForm; cardMode: boolean } | null>(null)
   const parents = state.members.filter((m) => m.role === 'parent' && m.id !== state.currentUserId)
   const title = parents.length ? `${parents.map((p) => p.name).join('·')}께 물어보기` : '가족에게 물어보기'
-  const mine = state.routines.filter((r) => r.ownerId === state.currentUserId && r.enabled).length
 
   const open = (form: Omit<QuestionForm, 'targets'>, cardMode = false) => setDraft({ form: { ...form, targets: defaultTargets(state) }, cardMode })
 
   return (
-    <section className="card ask-card">
-      <b>💬 {title}</b>
-      <div className="chips wrap">
-        {QUESTION_PRESETS.map((p) => {
-          const card = PRESET_CARD[p.icon]
-          return (
-            <button key={p.text} className="chip" onClick={() => open({ text: p.text, options: [...p.options], card: cardValueOf(card) })}>
-              {p.icon} {p.text}
-            </button>
-          )
-        })}
-        <button className="chip" onClick={() => open({ text: '', options: ['네', '아니요'] })}>
-          ✏️ 직접 쓰기
+    <section className="d-box d-ask">
+      <h2 className="d-box-title">
+        <Icon name="speech" size={20} stroke="var(--accent)" width={2.2} />
+        {title}
+      </h2>
+      <div className="d-chips">
+        {QUESTION_PRESETS.map((p) => (
+          <button key={p.text} type="button" className="d-chip" onClick={() => open({ text: p.text, options: [...p.options], card: cardValueOf(PRESET_CARD[p.icon]) })}>
+            <Icon name={PRESET_ICON[p.icon] ?? 'smile'} size={16} stroke="var(--accent)" width={2.2} />
+            {p.text}
+          </button>
+        ))}
+        <button type="button" className="d-chip d-chip-dashed" onClick={() => open({ text: '', options: ['네', '아니요'] })}>
+          <Icon name="edit" size={16} stroke="#4A4A4A" width={2.2} />
+          직접 쓰기
         </button>
       </div>
-      <div className="row gap8">
+      <div className="d-grid2">
         <button
-          className="btn btn-tonal grow"
+          type="button"
+          className="d-big-btn accent"
           onClick={() => open({ text: CARD_DESIGNS[0].title, options: [...CARD_REPLY_OPTIONS], card: cardValueOf(CARD_DESIGNS[0].id) }, true)}
         >
-          💌 마음 카드
+          <Icon name="cardHeart" size={20} stroke="#1A1A1A" width={2.2} />
+          마음 카드
         </button>
-        <Link to="/routines" className="btn btn-tonal grow">
-          ⏰ 자동화{mine > 0 && ` (${mine})`}
-        </Link>
+        <button type="button" className="d-big-btn dark" onClick={() => navigate('/routines')}>
+          <Icon name="alarm" size={20} stroke="#FFFFFF" width={2.2} />
+          자동화
+        </button>
       </div>
       {draft && <AskDialog initial={draft.form} cardMode={draft.cardMode} onClose={() => setDraft(null)} />}
     </section>
@@ -134,8 +151,8 @@ export function AskParentsCard() {
 function AskDialog({ initial, cardMode, onClose }: { initial: QuestionForm; cardMode: boolean; onClose: () => void }) {
   const { state, run } = useStore()
   const [form, setForm] = useState(initial)
+  const names = form.targets.map((t) => nameOf(state, t)).join('·')
   const send = () => {
-    const names = form.targets.map((t) => nameOf(state, t)).join('·')
     const o = run(
       (s, c) => R.askQuestion(s, c, { text: form.text, options: form.options, targetIds: form.targets, ...cardFields(form.card) }),
       cardMode ? `${names}께 카드를 보냈어요` : `${names}께 물어봤어요`,
@@ -148,17 +165,20 @@ function AskDialog({ initial, cardMode, onClose }: { initial: QuestionForm; card
       onClose={onClose}
       footer={
         <>
-          <button className="btn btn-text" onClick={onClose}>
+          <button type="button" className="btn btn-text" onClick={onClose}>
             닫기
           </button>
-          <button className="btn btn-primary" onClick={send}>
-            보내기
+          <button type="button" className="btn btn-primary" onClick={send} disabled={form.targets.length === 0}>
+            <Icon name="send" size={18} stroke="var(--accent)" width={2.4} />
+            {form.targets.length ? `${form.targets.length}명에게 보내기` : '받을 사람을 골라 주세요'}
           </button>
         </>
       }
     >
       <QuestionFields form={form} setForm={setForm} cardMode={cardMode} />
-      <p className="hint">부모님 화면에 {form.card ? '카드와 ' : ''}큰 버튼으로 떠요. 하나만 누르면 답이 와요.</p>
+      <InfoHint>
+        {names || '부모님'} 화면에 {form.card ? '카드와 ' : ''}큰 버튼으로 떠요. 하나만 누르면 답이 와요.
+      </InfoHint>
     </Modal>
   )
 }
@@ -168,37 +188,42 @@ export function MyQuestions({ s }: { s: FamilyState }) {
   const mine = s.questions.filter((q) => q.askerId === s.currentUserId).slice(0, 3)
   if (mine.length === 0) return null
   return (
-    <section className="card soft my-questions">
+    <>
       {mine.map((q) => (
-        <div key={q.id} className="q-result">
-          <div className="q-result-head">
-            <b>
-              {q.card && `${cardOf(q.card)?.emoji} `}
-              {q.text}
-            </b>
-            <span className="muted small">
-              {q.routineId && '⏰ '}
+        <section key={q.id} className="d-box d-qres">
+          <div className="d-qres-head">
+            <h2 className="d-box-title">
+              <span className="tile32">
+                <Icon name={iconForText(q.text)} size={18} stroke="var(--accent)" width={2.2} />
+              </span>
+              <span className="d-qres-title">{q.text}</span>
+            </h2>
+            <span className="d-qres-date">
+              {q.routineId && '자동 · '}
               {formatRelative(q.createdAt)}
             </span>
           </div>
-          {q.targetIds.map((t) => {
-            const a = q.answers[t]
-            return (
-              <div key={t} className="q-answer-row">
-                <Avatar member={memberOf(s, t)} size={26} />
-                <span className="grow">{nameOf(s, t)}</span>
-                {a ? (
-                  <Badge tone={a.option === q.options[0] ? 'green' : a.option === CALL_ME_OPTION ? 'red' : 'yellow'}>{q.reminder ? '확인했어요' : a.option}</Badge>
-                ) : (
-                  <Badge tone="gray">{q.reminder ? '아직 확인 전' : '아직 답 전'}</Badge>
-                )}
-                {a?.option === CALL_ME_OPTION && <CallButton memberId={t} className="btn btn-tonal call-small" />}
-              </div>
-            )
-          })}
-        </div>
+          <div className="d-qres-rows">
+            {q.targetIds.map((t) => {
+              const a = q.answers[t]
+              const tone = !a ? '' : a.option === CALL_ME_OPTION ? 'alert' : a.option === q.options[0] ? 'good' : 'soft'
+              return (
+                <div key={t} className="d-qres-row">
+                  <span className="d-qres-who">
+                    <Avatar member={memberOf(s, t)} size={30} />
+                    {nameOf(s, t)}
+                  </span>
+                  <span className="row gap8">
+                    {a?.option === CALL_ME_OPTION && <CallButton memberId={t} className="btn btn-tonal call-small" />}
+                    <span className={`d-status ${tone}`}>{a ? (q.reminder ? '확인했어요' : a.option) : q.reminder ? '아직 확인 전' : '아직 답 전'}</span>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
       ))}
-    </section>
+    </>
   )
 }
 
