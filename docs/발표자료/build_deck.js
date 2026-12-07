@@ -3,7 +3,7 @@
 // 출력: 같은 폴더의 카카오톡_우리집오늘_발표자료.pptx
 // 내용·수치·발표자 노트: 사용자가 준 「카카오톡_우리집오늘_발표자료.pptx」(출처 포함)를 그대로 따름 → notes.json
 // 디자인: 코랄 FF5A5A · 검정 1A1A1A · 바탕 F6F5F3 · Noto Sans KR. 노랑(FEE500)은 '카카오톡 쪽'을 가리킬 때만 씀
-// 이미지: images/ (앱 화면은 시제품 직접 캡처, 사진은 Wikimedia Commons 자유 이용 사진 · 출처는 각 장 하단과 30쪽)
+// 이미지: images/ (앱 화면은 시제품 직접 캡처, cap_* 는 원문 웹페이지·PDF 직접 캡처 · 출처는 각 장 하단과 마지막 장)
 
 const fs = require("fs");
 const path = require("path");
@@ -33,7 +33,7 @@ const PANEL = "2A2A2A"; // 검정 바탕 위 패널
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.title = "카카오톡은 왜 가족을 불편하게 만들었나";
+pres.title = "화면은 돈 내는 사람을 닮는다";
 pres.subject = "비즈니스모델 설계 프로젝트 발표";
 const C = pres.SchemeColor;
 const W = 13.333, H = 7.5, MX = 0.65, CW = W - MX * 2;
@@ -172,6 +172,7 @@ const SZ = {
   "cap_amazon_sns.png": [1752, 927], "cap_coupang42.png": [2061, 938], "cap_kakao_friendtab.png": [1372, 432],
   "cap_kakao_ir11.png": [1945, 396], "cap_kakao_q2_ad.png": [1372, 162], "cap_kakao_q4_gift.png": [1372, 320],
   "cap_kakao_release_head.png": [1693, 620], "cap_npr42.png": [1911, 493],
+  "cap_wiki_snap.png": [1580, 440], "cap_wiki_insta.png": [1580, 750], "cap_wiki_soap.png": [900, 490],
 };
 function cap(s, file, x, y, w, h, o = {}) {
   const [iw, ih] = SZ[file];
@@ -183,7 +184,7 @@ function cap(s, file, x, y, w, h, o = {}) {
   if (o.label) T(s, o.label, dx - pad, dy + dh + pad + 0.08, dw + pad * 2, 0.26, { size: 10, color: o.dark ? C.accent6 : C.text2, align: o.labelAlign || "left" });
   return { x: dx, y: dy, w: dw, h: dh };
 }
-// 돈의 흐름 — 6·10·18쪽이 같은 틀
+// 돈의 흐름 — 카카오톡과 우리집 오늘이 같은 틀
 function moneyFlow(s, cfg) {
   const lX = MX, lW = 2.95, cX = 5.3, cW = 2.7, rX = 9.25, rW = W - MX - 9.25;
   const top = 2.5, bot = 6.05, hh = bot - top;
@@ -220,8 +221,46 @@ function moneyFlow(s, cfg) {
   });
 }
 
+// 장 표지: 흐린 배경 단어 + 영어 한 줄 + 우리말 번역 (예시 자료의 장 표지 방식)
+function divider(sec, n, o) {
+  const s = pres.addSlide({ masterName: "DARK", sectionTitle: sec });
+  for (let i = 0; i < 4; i++) {
+    T(s, Array(6).fill(o.bg).join("  "), -0.4 - (i % 2) * 1.6, 0.8 + i * 1.66, W + 6, 1.5, { size: 104, face: HEAVY, color: "242424", wrap: false, valign: "middle", lsm: 1 });
+  }
+  const tw = o.tw || CW;
+  T(s, o.small, MX, 1.75, tw, 0.35, { size: 13, face: MED, color: C.accent6, valign: "middle" });
+  rect(s, MX, 2.25, 0.9, 0.1, { fill: o.accent });
+  T(s, o.big, MX, 2.55, tw, 2.0, { size: o.size || 50, face: HEAVY, color: C.background1, onDark: true, em: o.accent, lsm: 1.1, valign: "middle" });
+  T(s, o.kor, MX, 4.75, tw, 0.5, { size: 22, face: MED, color: C.background1, valign: "middle" });
+  T(s, o.note, MX, 5.35, tw, 0.4, { size: 13, color: C.accent6, valign: "middle" });
+  s.addNotes(NOTES[n]);
+  return s;
+}
+// 개념도용 휴대폰 틀 (실제 화면 아님)
+function wire(s, x, y, w, h, mode) {
+  rect(s, x, y, w, h, { fill: C.text1, r: 0.12, name: `개념도 틀 ${mode}` });
+  const ix = x + 0.1, iy = y + 0.22, iw = w - 0.2, ih = h - 0.4;
+  rect(s, ix, iy, iw, ih, { fill: "FFFFFF", name: `개념도 화면 ${mode}` });
+  T(s, mode === "list" ? "친구" : "친구 소식", ix + 0.15, iy + 0.1, iw - 0.3, 0.3, { size: 11, bold: true, valign: "middle" });
+  hline(s, ix, iy + 0.48, iw, C.accent5);
+  if (mode === "list") {
+    ["엄마", "아빠", "누나", "김 부장님", "동창 지수", "헬스장"].forEach((nm, i) => {
+      const ry = iy + 0.6 + i * 0.47;
+      s.addShape(pres.shapes.OVAL, { x: ix + 0.15, y: ry, w: 0.36, h: 0.36, fill: { color: i < 3 ? THEME.colors.accent1 : THEME.colors.accent5 }, line: { type: "none" } });
+      T(s, nm, ix + 0.62, ry, iw - 0.75, 0.36, { size: 11, valign: "middle", bold: i < 3 });
+    });
+  } else {
+    const g = 0.08, tw = (iw - 0.3 - g) / 2, th = 0.84;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+      const tx = ix + 0.15 + c * (tw + g), ty = iy + 0.62 + r * (th + g), ad = (r === 1 && c === 1);
+      rect(s, tx, ty, tw, th, { fill: ad ? THEME.colors.accent4 : THEME.colors.accent5, name: ad ? "광고 칸" : "소식 칸" });
+      T(s, ad ? "광고" : ["사진", "프로필 변경", "게시물", "", "사진", "생일"][r * 2 + c], tx, ty, tw, th, { size: 10.5, bold: ad, color: ad ? C.text1 : C.text2, align: "center", valign: "middle" });
+    }
+  }
+}
+
 // ======================================================================
-const S0 = "도입", S1 = "1부 · 사례 분석", S2 = "2부 · 대안 설계", S3 = "시사점";
+const S0 = "질문", S1 = "사례 · 카카오톡 친구탭", S2 = "대안 · 우리집 오늘", S3 = "맺으며";
 pres.addSection({ title: S0 });
 
 // 1. 표지
@@ -230,10 +269,10 @@ pres.addSection({ title: S0 });
   pic(s, "cap_kakao_stage.jpg", 7.45, 0, W - 7.45, H, { cover: true, alt: "if(kakao)25 무대에서 발표하는 카카오 대표 (카카오 보도자료 사진)" });
   rect(s, 7.38, 0, 0.07, H, { fill: OURS, name: "코랄 세로선" });
   T(s, "비즈니스모델 설계 프로젝트", MX, 0.55, 6, 0.3, { size: 11, face: MED, color: C.accent6 });
-  tag(s, "2025년 친구탭 개편", MX, 1.75, 2.2, { fill: OURS, color: C.background1, h: 0.38, size: 12 });
-  T(s, ["카카오톡은 왜 가족을", "불편하게 만들었나"], MX, 2.35, 6.6, 1.75, { size: 42, face: HEAVY, color: C.background1, lsm: 1.15, valign: "middle" });
-  hline(s, MX, 4.35, 6.2, C.text2);
-  T(s, ["광고 기반 모델의 갈림길과", "대안 비즈니스모델 **‘우리집 오늘’**"], MX, 4.6, 6.4, 0.9, { size: 18, color: C.accent5, onDark: true, lsm: 1.35 });
+  tag(s, "카카오톡 친구탭 개편 × 우리집 오늘", MX, 1.45, 3.7, { fill: OURS, color: C.background1, h: 0.38, size: 12 });
+  T(s, ["화면은", "돈 내는 사람을", "**닮는다**"], MX, 2.0, 6.6, 2.4, { size: 46, face: HEAVY, color: C.background1, onDark: true, lsm: 1.12, valign: "middle" });
+  hline(s, MX, 4.6, 6.2, C.text2);
+  T(s, ["광고 기반 모델의 갈림길에서 설계한", "가족 앱 비즈니스모델 ‘우리집 오늘’"], MX, 4.82, 6.4, 0.9, { size: 18, color: C.accent5, lsm: 1.35 });
   T(s, "2026년 12월", MX, 6.55, 4, 0.3, { size: 12, color: C.accent6 });
   rect(s, 7.45, 6.95, W - 7.45, 0.55, { fill: C.text1, transp: 35, name: "사진 출처 띠" });
   T(s, "사진 · 카카오 보도자료, if(kakao)25 키노트 (2025.09.23)", 7.65, 6.95, 5.4, 0.55, { size: 9, color: C.background1, align: "right", valign: "middle" });
@@ -242,103 +281,87 @@ pres.addSection({ title: S0 });
 
 // 2. 시작 질문
 {
-  const s = light(S0, 2, { k: "시작 질문", t: "카카오톡으로 대화하는 데 돈을 낸 적 있으신가요?", src: "카카오 · 2025년 4분기 및 연간 실적발표(IR), 11쪽 실적요약 캡처 · 단위 십억 원" });
-  T(s, "가족에게 보내는 기본 메시지", MX, 2.2, 5.4, 0.35, { size: 15, face: MED, color: C.text2 });
+  const s = light(S0, 2, { k: "시작 질문", t: "카카오톡에 돈을 낸 적 있으신가요?", src: "카카오 · 2025년 4분기 및 연간 실적발표(IR), 11쪽 실적요약 캡처 · 단위 십억 원" });
+  T(s, "가족에게 보내는 메시지 한 통", MX, 2.2, 5.4, 0.35, { size: 15, face: MED, color: C.text2 });
   T(s, "0원", MX, 2.6, 5.6, 1.5, { size: 80, face: HEAVY, valign: "middle" });
   rect(s, MX, 4.3, 0.7, 0.08, { fill: C.text1 });
   T(s, "이용자가 내는 메시지 이용료", MX, 4.55, 5.4, 0.4, { size: 16 });
   vline(s, 6.55, 2.25, 4.4, C.accent5);
-  T(s, "2025년 카카오 톡비즈", 7.0, 2.2, 5.6, 0.35, { size: 15, face: MED, color: C.text2 });
+  T(s, "같은 해 카카오 톡비즈 매출", 7.0, 2.2, 5.6, 0.35, { size: 15, face: MED, color: C.text2 });
   T(s, "약 2.26조 원", 7.0, 2.55, 5.7, 0.95, { size: 52, face: HEAVY, color: C.accent2, valign: "middle" });
-  T(s, "광고와 커머스에서 발생한 연간 매출", 7.0, 3.55, 5.6, 0.35, { size: 15 });
+  T(s, "2025년 연간 · 광고와 커머스", 7.0, 3.55, 5.6, 0.35, { size: 15 });
   cap(s, "cap_kakao_ir11.png", 7.1, 4.25, 5.55, 1.6, { left: true, label: "카카오 IR 실적요약 표 원문 · 빨간 줄: 톡비즈 2025년 2,257(십억 원)", alt: "카카오 IR 실적요약 표 · 톡비즈 2025년 2,257십억 원 표시" });
-  callout(s, "그 돈은 누가 낼까요?", 5.75, OURS, { size: 22 });
+  callout(s, "그럼 이 돈은 **누가** 냈을까요?", 5.75, OURS, { size: 22 });
 }
 
-// 3. 발표의 질문
+// 3. 퀴즈
 {
-  const s = light(S0, 3, { k: "발표의 질문", t: "누가 돈을 내는가가 서비스의 모습을 정한다", sub: "두 서비스를 같은 두 질문으로 비교합니다." });
-  const cols = [MX + 0.35, 4.3, 7.75];
-  [["", 3.2], ["누가 지불하나", 3.2], ["언제 지불하나", 4.6]].forEach(([t, w], i) => T(s, t, cols[i], 2.15, w, 0.3, { size: 12, face: MED, color: C.accent6 }));
-  const row = (y, color, part, name, who, when) => {
-    rect(s, MX, y, CW, 1.6, { fill: "FFFFFF", line: C.accent5, name: `${name} 행` });
-    rect(s, MX, y, 0.09, 1.6, { fill: color });
-    T(s, part, cols[0], y + 0.3, 3.2, 0.3, { size: 12, color: C.text2 });
-    T(s, name, cols[0], y + 0.62, 3.2, 0.65, { size: 28, face: HEAVY, valign: "middle" });
-    T(s, who, cols[1], y + 0.45, 3.0, 0.7, { size: 26, face: MED, valign: "middle" });
-    arrow(s, 6.75, 7.5, y + 0.8, C.accent6);
-    T(s, when, cols[2], y + 0.45, 4.9, 0.7, { size: 22, face: MED, valign: "middle", color: color === OURS ? C.accent2 : C.text1 });
-  };
-  row(2.55, KAKAO, "1부 · 사례 분석", "카카오톡", "광고주", "광고를 보여 줄 때");
-  row(4.4, OURS, "2부 · 대안 설계", "우리집 오늘", "제휴 판매처", "구매 부탁이 거래로 이어질 때");
-}
-
-// 4. 사례 선정
-{
-  const s = light(S0, 4, { k: "사례 선정", t: "왜 카카오톡 친구탭을 골랐나", sub: "수업에서 다룬 수익모델을 하나의 제품 결정까지 좁혔습니다.", src: "카카오 · if(kakao)25 발표  /  연합뉴스 · 2025.09.28" });
-  const items = [
-    ["과제의 설계 요소", "광고 기반 모델", "이용자는 기본 서비스를 무료로 쓰고, 광고주가 노출에 돈을 냅니다."],
-    ["분석할 기업", "카카오톡", "여러 세대가 익숙한 메신저이고, 실적자료와 이용자 반응을 함께 살필 수 있습니다."],
-    ["분석할 결정", "2025년 친구탭 개편", "연락처 목록과 소식 피드 중에서 첫 화면에 무엇을 보여줄지 선택한 사례입니다."],
-  ];
-  const gap = 0.55, cw = (CW - gap * 2) / 3;
-  items.forEach(([lab, big, d], i) => {
-    const x = MX + i * (cw + gap), last = i === 2;
-    rect(s, x, 2.3, cw, 3.9, { fill: last ? THEME.colors.accent3 : "FFFFFF", line: last ? C.accent1 : C.accent5, lineW: last ? 1.25 : 0.75, name: `선정 ${i + 1}` });
-    T(s, String(i + 1).padStart(2, "0"), x + 0.35, 2.6, 1, 0.4, { size: 16, face: HEAVY, color: last ? C.accent2 : C.accent6 });
-    T(s, lab, x + 0.35, 3.05, cw - 0.7, 0.3, { size: 12.5, face: MED, color: C.text2 });
-    T(s, big, x + 0.35, 3.45, cw - 0.7, 0.9, { size: 26, face: HEAVY, valign: "middle", color: last ? C.accent2 : C.text1 });
-    hline(s, x + 0.35, 4.55, cw - 0.7, last ? C.accent1 : C.accent5);
-    T(s, d, x + 0.35, 4.75, cw - 0.7, 1.2, { size: 14, color: C.text1, lsm: 1.4 });
-    if (i < 2) T(s, "›", x + cw, 3.8, gap, 0.6, { size: 34, face: HEAVY, color: C.accent6, align: "center", valign: "middle" });
+  const s = light(S0, 3, { k: "퀴즈", t: "Q. 톡비즈 2조 2,570억 원, 누가 냈을까?", sub: "손을 들어 주세요. 정답이 하나가 아닐 수도 있습니다.", src: "카카오 · 2025년 4분기 및 연간 실적발표(IR)" });
+  const opts = [["이용자의 메시지 요금", "가족에게 메시지를 보낼 때마다"], ["광고주의 광고비", "이용자의 시선이 머무는 지면에"], ["선물하기 · 쇼핑 구매자", "상품을 고르고 결제할 때"], ["이모티콘 구매자", "유료 콘텐츠와 구독"]];
+  const gap = 0.4, cw = (CW - gap) / 2, ch = 1.7;
+  opts.forEach(([h, d], i) => {
+    const x = MX + (i % 2) * (cw + gap), y = 2.2 + Math.floor(i / 2) * (ch + 0.3);
+    rect(s, x, y, cw, ch, { fill: "FFFFFF", line: C.accent5, name: `보기 ${i + 1}` });
+    s.addShape(pres.shapes.OVAL, { x: x + 0.4, y: y + ch / 2 - 0.42, w: 0.84, h: 0.84, fill: { color: THEME.colors.dk1 }, line: { type: "none" }, objectName: `보기 번호 ${i + 1}` });
+    T(s, String(i + 1), x + 0.4, y + ch / 2 - 0.42, 0.84, 0.84, { size: 26, face: HEAVY, color: C.background1, align: "center", valign: "middle" });
+    T(s, h, x + 1.55, y + 0.32, cw - 1.8, 0.6, { size: 24, face: HEAVY, valign: "middle" });
+    T(s, d, x + 1.55, y + 0.95, cw - 1.8, 0.4, { size: 14, color: C.text2 });
   });
+  T(s, "정답은 옛날이야기 하나 뒤에 →", MX, 6.25, CW, 0.4, { size: 14, face: MED, color: C.text2, align: "right", valign: "middle" });
 }
 
-// 5. 1부 장 표지
+// 4. 소프 오페라
+{
+  const s = light(S0, 4, { k: "잠깐, 옛날이야기", t: "드라마를 왜 ‘소프 오페라’라고 부를까?", sub: "미국 라디오 연속극의 광고주는 비누 회사였습니다.", src: "Wikipedia · 「Soap opera」 첫 문단 원문 캡처(강조 표시는 팀)" });
+  cap(s, "cap_wiki_soap.png", MX + 0.1, 2.15, 6.2, 3.9, { left: true, label: "Wikipedia 「Soap opera」 · “soap opera라는 말은 라디오 드라마의 비누 회사 후원에서 비롯됐다”", alt: "위키백과 Soap opera 첫 문단 캡처 · sponsorship by soap manufacturers 강조" });
+  const x = 7.55, w = W - MX - x;
+  T(s, "돈을 낸 쪽", x, 2.2, w, 0.3, { size: 12.5, face: MED, color: C.text2 });
+  T(s, "비누 회사", x, 2.5, w, 0.7, { size: 30, face: HEAVY, valign: "middle" });
+  T(s, "그 결과", x, 3.4, w, 0.3, { size: 12.5, face: MED, color: C.text2 });
+  T(s, ["돈을 낸 쪽이", "장르의 **이름**까지 가져갔다"], x, 3.7, w, 1.2, { size: 26, face: HEAVY, lsm: 1.2, valign: "middle" });
+  hline(s, x, 5.15, w, C.accent5);
+  T(s, ["그렇다면 오늘, 카카오톡의 첫 화면은", "누구를 닮아 갈까요?"], x, 5.3, w, 0.8, { size: 16, face: MED, color: C.text2, lsm: 1.35 });
+}
+
+// 5. 장 표지 — 사례
 pres.addSection({ title: S1 });
-{
-  const s = dark(S1, 5, {});
-  T(s, "1부   사례 분석", MX, 1.9, 6, 0.4, { size: 16, face: MED, color: C.accent5 });
-  rect(s, MX, 2.5, 0.9, 0.1, { fill: KAKAO });
-  T(s, "카카오톡의 갈림길", MX, 2.85, 6.4, 1.0, { size: 48, face: HEAVY, color: C.background1, valign: "middle" });
-  T(s, ["친구 목록을 피드로 바꾸면", "이용자와 광고주에게 무엇이 달라질까?"], MX, 4.1, 6.2, 0.9, { size: 18, color: C.accent5, lsm: 1.4 });
-  T(s, "발표 시간 12분", MX, 6.75, 4, 0.3, { size: 11, color: C.accent6 });
-  const c = cap(s, "cap_kakao_release_head.png", 7.35, 2.2, W - MX - 7.35, 2.6, { dark: true, alt: "카카오 보도자료 첫 화면 · if(kakao)25 일상 AI 비전 공개, 2025.09.23" });
-  rect(s, c.x - 0.1, c.y - 0.1, 0.09, c.h + 0.2, { fill: KAKAO });
-  T(s, ["2025년 9월 23일, 카카오는 개발자 행사에서", "친구탭을 ‘소식이 먼저 보이는 화면’으로 바꾼다고 발표했습니다."], 7.35, c.y + c.h + 0.35, W - MX - 7.35, 0.75, { size: 13.5, color: C.accent5, lsm: 1.4 });
-  T(s, "카카오 보도자료 · 2025.09.23 원문 캡처", 7.35, c.y + c.h + 1.2, W - MX - 7.35, 0.28, { size: 10, color: C.accent6 });
-}
+divider(S1, 5, {
+  bg: "PAYING", accent: KAKAO, small: "CASE  ·  카카오톡 친구탭 개편",
+  big: ["IF YOU’RE NOT PAYING,", "YOU’RE THE **PRODUCT.**"],
+  kor: "돈을 내지 않는다면, 당신이 상품이다",
+  note: "— 플랫폼 비즈니스를 설명할 때 자주 인용되는 격언",
+});
 
-// 6. 수익 구조
+// 6. 정답: 돈의 흐름
 {
-  const s = light(S1, 6, { k: "수익 구조", kc: KAKAO, t: "카카오톡에서 누가 돈을 내나", src: "카카오 · 2025년 4분기 및 연간 실적발표, 6쪽  |  비중은 공시의 반올림 금액으로 계산" });
+  const s = light(S1, 6, { k: "퀴즈 정답", kc: KAKAO, t: "정답은 2번과 3번, 가장 큰 손님은 광고주", src: "카카오 · 2025년 4분기 및 연간 실적발표, 6쪽  |  비중은 공시의 반올림 금액으로 계산" });
   moneyFlow(s, {
     accent: KAKAO, inLabel: "관심 · 시간", outLabel: "무료 대화",
-    left: [{ t: "이용자", s: "가족 · 지인 · 직장\n기본 대화는 무료" }],
+    left: [{ t: "이용자", s: "가족 · 지인 · 직장\n메시지 이용료 0원" }],
     center: { t: "카카오톡", s: "톡비즈\n광고와 커머스" },
     right: [
-      { t: "광고주", s: "광고형 매출", big: "약 58%", label: "광고비", hot: true },
-      { t: "선물하기 등 구매자", s: "커머스 매출", big: "약 42%", label: "상품 결제" },
-      { t: "이모티콘 구매자", s: "유료 콘텐츠 · 구독", label: "구매 대금" },
+      { t: "② 광고주", s: "광고형 매출", big: "약 58%", label: "광고비", hot: true },
+      { t: "③ 선물하기 등 구매자", s: "커머스 매출", big: "약 42%", label: "상품 결제" },
+      { t: "④ 이모티콘 구매자", s: "별도 유료 콘텐츠 · 비중에 넣지 않음", label: "구매 대금", ghost: true },
     ],
   });
-  callout(s, "톡비즈의 2025년 매출은 광고 약 **1조 3,060억 원**, 커머스 약 **9,510억 원**입니다.", 6.35, KAKAO, { size: 15 });
+  callout(s, "2025년 톡비즈 매출은 광고 약 **1조 3,060억 원**, 커머스 약 **9,510억 원**입니다.", 6.35, KAKAO, { size: 15 });
 }
 
-// 7. 가족의 이용 맥락
+// 7. 99%
 {
-  const s = light(S1, 7, { k: "가족의 이용 맥락", kc: KAKAO, t: "부모와 자녀가 함께 쓰는 메신저", src: "KT나스미디어 · 2025 인터넷 이용자 조사(NPR), 42쪽 원문 캡처  |  메신저 이용자 전체 1,876명, 복수응답" });
+  const s = light(S1, 7, { k: "광고주가 사는 것", kc: KAKAO, t: "50대도 20대도 99%, 온 가족이 같은 앱에 있다", src: "KT나스미디어 · 2025 인터넷 이용자 조사(NPR), 42쪽 원문 캡처  |  메신저 이용자 전체 1,876명, 복수응답" });
   T(s, "50대 메신저 이용자 중", MX, 2.2, 6, 0.4, { size: 18, face: MED, color: C.text2 });
   T(s, "99.1%", MX - 0.05, 2.6, 6, 1.75, { size: 104, face: HEAVY, valign: "middle" });
-  T(s, "카카오톡을 이용한다고 답한 비율", MX, 4.4, 5.6, 0.4, { size: 18, face: MED });
+  T(s, "카카오톡을 쓴다고 답한 비율", MX, 4.4, 5.6, 0.4, { size: 18, face: MED });
   hline(s, MX, 5.15, 5.4, C.accent5);
-  T(s, "같은 조사에서 20대는 **99.0%**였습니다.", MX, 5.35, 5.6, 0.4, { size: 16, color: C.text2, em: C.text1 });
+  T(s, "같은 조사에서 20대는 **99.0%**. 부모도 자녀도 같은 지면을 봅니다.", MX, 5.35, 5.6, 0.75, { size: 16, color: C.text2, em: C.text1, lsm: 1.35 });
   cap(s, "cap_npr42.png", 6.5, 2.5, W - MX - 6.5, 3.2, { label: "KT나스미디어 2025 NPR · 메신저 이용 서비스 TOP5 (빨간 칸: 카카오톡 50대 99.1)", alt: "나스미디어 2025 NPR 메신저 이용 서비스 표 캡처" });
 }
 
-// 8. 개편 전후
+// 8. 개편: 전화번호부 → 잡지
 {
-  const s = light(S1, 8, { k: "개편 전후", kc: KAKAO, t: "친구탭 첫 화면이 목록에서 피드로 바뀌었다", sub: "카카오가 직접 밝힌 개편 내용입니다.", src: "카카오 · if(kakao)25 보도자료, 2025.09.23 원문 캡처(강조 표시는 팀)  /  연합뉴스 · 2025.09.28" });
+  const s = light(S1, 8, { k: "2025년 9월 23일", kc: KAKAO, t: "전화번호부가 하루아침에 잡지가 됐다", sub: "카카오가 직접 밝힌 친구탭 개편 내용입니다.", src: "카카오 · if(kakao)25 보도자료, 2025.09.23 원문 캡처(강조 표시는 팀)  /  연합뉴스 · 2025.09.28" });
   const c1 = cap(s, "cap_kakao_release_head.png", MX, 2.1, 6.9, 1.95, { left: true, top: true, alt: "카카오 보도자료 제목 캡처" });
   cap(s, "cap_kakao_friendtab.png", MX, c1.y + c1.h + 0.35, 6.9, 2.5, { left: true, top: true, alt: "친구탭 개편 설명 문단 캡처 · 프로필 변경 내역과 게시물을 타임라인·격자형 피드로" });
   const x = 8.05, w = W - MX - x;
@@ -348,21 +371,37 @@ pres.addSection({ title: S1 });
     T(s, head, x + 0.25, y + 0.5, w - 0.5, 0.45, { size: 18, face: HEAVY });
     T(s, body, x + 0.25, y + 1.0, w - 0.5, 0.85, { size: 13.5, color: C.text2, lsm: 1.35 });
   };
-  step(2.05, "개편 전", "친구 목록", "가족 · 친구 · 직장 동료의 이름을 찾아 **바로 연락**", false);
+  step(2.05, "개편 전", "전화번호부 · 친구 목록", "가족 · 친구 · 직장 동료의 이름을 찾아 **바로 연락**", false);
   T(s, "↓", x, 4.05, w, 0.35, { size: 20, face: HEAVY, color: C.accent6, align: "center", valign: "middle" });
-  step(4.3, "개편 후 (9월 23일)", "친구 소식 피드", "프로필 변경 · 게시물이 **격자형 피드**로 먼저 보이고, 그 사이에 광고. 목록은 한 번 더 눌러야 확인", true);
+  step(4.3, "개편 후", "잡지 · 친구 소식 피드", "프로필 변경 · 게시물이 **격자형 피드**로 먼저 보이고, 그 사이에 광고. 목록은 한 번 더 눌러야 확인", true);
 }
 
-// 9. 타임라인
+// 9. 비유: 전화번호부 vs 잡지
 {
-  const s = light(S1, 9, { k: "2025년 친구탭 개편", kc: KAKAO, t: "친구 목록이 돌아오기까지", src: "카카오 · 2025년 2분기 실적 보도자료 원문 캡처  /  연합뉴스 · 2025.09.28·09.30  /  이데일리 · 2025.12.16" });
+  const s = light(S1, 9, { k: "비유로 보는 개편", kc: KAKAO, t: "전화번호부는 빨리 덮어야, 잡지는 오래 펼쳐야 성공", src: "왼쪽 그림은 팀이 그린 개념도(실제 화면 아님)  |  피드와 광고 노출의 관계는 팀의 구조 분석" });
+  wire(s, MX + 0.1, 2.0, 2.55, 3.85, "list");
+  wire(s, MX + 3.05, 2.0, 2.55, 3.85, "feed");
+  T(s, "개편 전 · 목록", MX + 0.1, 5.92, 2.55, 0.3, { size: 12, face: MED, align: "center" });
+  T(s, "개편 후 · 피드", MX + 3.05, 5.92, 2.55, 0.3, { size: 12, face: MED, align: "center" });
+  table(s, ["", "전화번호부 (목록)", "잡지 (피드)"], [
+    ["펼치는 이유", "사람을 찾아 연락", "넘기며 구경"],
+    ["성공의 기준", "**빨리 찾고 나가기**", "**오래 머물기**"],
+    ["광고 자리", "끼울 곳이 거의 없음", "게시물 사이사이"],
+    ["웃는 쪽", "연락하려던 가족", "지면을 산 광고주"],
+  ], 6.85, 2.1, [1.6, 2.1, 2.13], { headFill: [C.text1, C.text1, KAKAO], rowH: 0.85, size: 15, firstCenter: true });
+  callout(s, "같은 탭이라도 **무엇을 성공으로 보느냐**가 바뀌었습니다.", 6.42, KAKAO, { size: 15 });
+}
+
+// 10. 타임라인
+{
+  const s = light(S1, 10, { k: "84일의 기록", kc: KAKAO, t: "6일 만의 후퇴, 84일 만의 복원", src: "카카오 · 2025년 2분기 실적 보도자료 원문 캡처  /  연합뉴스 · 2025.09.28·09.30  /  이데일리 · 2025.12.16" });
   const c = cap(s, "cap_kakao_q2_ad.png", MX, 1.68, 5.9, 1.2, { left: true, top: true, alt: "카카오 2분기 실적 보도자료 캡처 · 톡비즈 광고 3,210억원, 4% 증가" });
   T(s, "개편 직전 분기", c.x + c.w + 0.45, 1.6, 4, 0.3, { size: 12, face: MED, color: C.text2 });
   T(s, "톡비즈 광고 매출 **3,210억 원**", c.x + c.w + 0.45, 1.92, 6, 0.45, { size: 20, face: HEAVY, em: C.text1 });
   T(s, "전년 동기 대비 4% 증가 · 카카오 2025년 2분기 실적 보도자료", c.x + c.w + 0.45, 2.4, 6, 0.3, { size: 12, color: C.text2 });
   const ev = [
     ["09.23", "피드형 개편", "첫 화면에 친구의 사진과\n프로필 소식을 배치", KAKAO],
-    ["09.28", "불만 리뷰 보도", "앱마켓에 낮은 별점과\n목록 복원 요구가 이어짐", C.text1],
+    ["09.28", "1점 리뷰 보도", "앱마켓에 낮은 별점과\n목록 복원 요구가 이어짐", C.text1],
     ["09.29", "복원 방침 발표", "친구 목록을 첫 화면에\n다시 두겠다고 발표", C.text1],
     ["12.16", "복원 업데이트", "‘친구’와 ‘소식’을 나누고\n목록을 기본 화면으로 복원", OURS],
   ];
@@ -380,34 +419,18 @@ pres.addSection({ title: S1 });
     vline(s, x1, 5.6, 0.1, C.accent2, 1); vline(s, x2, 5.6, 0.1, C.accent2, 1);
     T(s, label, x1, 5.75, x2 - x1, 0.3, { size: 12, bold: true, color: C.accent2, align: "center" });
   };
-  brace(MX + 0.11, MX + 2 * cw + 0.11, "6일 만에 복원 방침");
-  brace(MX + 2 * cw + 0.11, MX + 3 * cw + 0.11, "실제 복원까지 약 2개월 반");
-  callout(s, "복원 방침은 **9월**에 나왔고, 실제 화면은 **12월**에 바뀌었습니다.", 6.35, KAKAO, { size: 15 });
+  brace(MX + 0.11, MX + 2 * cw + 0.11, "개편 6일 만에 복원 방침");
+  brace(MX + 2 * cw + 0.11, MX + 3 * cw + 0.11, "개편 84일째 실제 복원");
+  callout(s, "물러서는 결정은 **6일**, 화면을 되돌리는 데는 **84일**이 걸렸습니다.", 6.35, KAKAO, { size: 15 });
 }
 
-// 10. 피드의 수익 구조
+// 11. 별점 (검정)
 {
-  const s = light(S1, 10, { k: "수익 구조", kc: KAKAO, t: "피드에서 친구 소식과 광고가 함께 보였다", src: "연합뉴스 · 2025.09.28  |  피드 광고의 수익 구조를 설명한 도식" });
-  moneyFlow(s, {
-    accent: KAKAO, inLabel: "피드 열람", outLabel: "친구 소식 · 광고",
-    left: [{ t: "이용자", s: "가족 · 지인 · 직장\n기본 대화는 무료" }],
-    center: { t: "카카오톡", s: "친구탭\n피드에 광고 게재" },
-    right: [
-      { t: "광고주", s: "피드에 광고를 게재", label: "피드 광고비", hot: true },
-      { t: "선물하기 등 구매자", s: "상품을 골라 결제", label: "상품 결제" },
-      { t: "이모티콘 구매자", s: "유료 콘텐츠 · 구독", label: "구매 대금" },
-    ],
-  });
-  callout(s, "피드를 계속 내리면 **광고를 접할 기회**도 늘어나는 구조입니다.", 6.35, KAKAO, { size: 15 });
-}
-
-// 11. 개편 결과 (검정)
-{
-  const s = dark(S1, 11, { k: "개편 결과", kc: KAKAO, t: "이용자 반응과 카카오의 대응", sub: "개편 당시의 평점, 리뷰 내용, 회사 발표 시점을 각각 확인했습니다.", src: "한국일보 · 2025.09.28  /  피엑스디 분석, 연합뉴스 · 2025.09.28  /  복원 발표 보도 · 2025.09.30" });
+  const s = dark(S1, 11, { k: "이용자의 반응", kc: KAKAO, t: "이용자는 별점으로 투표했다", sub: "개편 당시의 평점, 리뷰 내용, 회사 발표 시점을 각각 확인했습니다.", src: "한국일보 · 2025.09.28  /  피엑스디 분석, 연합뉴스 · 2025.09.28  /  복원 발표 보도 · 2025.09.30" });
   const st = [
     ["2.8", "점", "구글플레이 평균 평점", "9월 28일 오후 2시 기준\n5점 만점"],
     ["42", "%", "업데이트 전반에 불만", "개편 당일 두 앱마켓에 올라온\n리뷰 1,000건 분석"],
-    ["6", "일", "복원 방침 발표까지", "9월 23일 개편\n9월 29일 복원 방침 발표"],
+    ["6", "일", "회사가 물러서기까지", "9월 23일 개편\n9월 29일 복원 방침 발표"],
   ];
   const gap = 0.6, cw = (CW - gap * 2) / 3;
   st.forEach(([n, u, lab, d], i) => {
@@ -420,20 +443,38 @@ pres.addSection({ title: S1 });
   });
 }
 
-// 12. 양면시장
+// 12. 선례: 인스타그램 · 스냅챗
 {
-  const s = light(S1, 12, { k: "양면시장의 이해관계", kc: KAKAO, t: "광고주와 가족은 무엇을 원하나", sub: "양면시장에서 플랫폼은 이용자와 광고주를 서로 연결합니다.", src: "Rochet & Tirole (2003) · Platform Competition in Two-Sided Markets  |  가족 이용 사례는 팀의 분석" });
+  const s = light(S1, 12, { k: "이 장면, 처음이 아니다", kc: KAKAO, t: "인스타그램은 5일 만에 물러섰다", sub: "“i just want to see cute photos of my friends.”  — 2022년 인스타그램 개편 반대 청원 문구", src: "Wikipedia · 「Instagram」 July 2022 updates 절, 「Snapchat」 2017년 개편 문단 원문 캡처(강조 표시는 팀)" });
+  cap(s, "cap_wiki_insta.png", MX + 0.1, 2.15, 6.0, 2.6, { left: true, top: true, label: "Instagram · 2022년 7월 개편과 철회", alt: "위키백과 Instagram July 2022 updates 캡처 · 청원 문구와 7월 28일 철회 강조" });
+  cap(s, "cap_wiki_snap.png", 7.0, 2.15, W - MX - 7.1, 2.6, { left: true, top: true, label: "Snapchat · 2017~2018년 개편 반발", alt: "위키백과 Snapchat 개편 문단 캡처 · 시가총액 13억 달러 하락과 120만 명 서명 강조" });
+  T(s, ["스토리와 친구 메시지를 한 화면에 섞고,", "Discover에 추천 · 광고 콘텐츠를 넣은 개편"], 7.0, 4.25, W - MX - 7.1, 0.7, { size: 12.5, color: C.text2, lsm: 1.35 });
+  const st = [["5일", "인스타그램 2022", "반발 청원(7.23)에서 개편 철회(7.28)까지", C.text1], ["120만 명", "스냅챗 2018", "개편을 되돌려 달라는 청원 서명", C.text1], ["6일", "카카오톡 2025", "개편(9.23)에서 복원 방침(9.29)까지", KAKAO]];
+  const gap = 0.4, cw = (CW - gap * 2) / 3;
+  st.forEach(([big, who, d, col], i) => {
+    const x = MX + i * (cw + gap);
+    rect(s, x, 5.25, 0.6, 0.08, { fill: col });
+    T(s, big, x, 5.4, 2.3, 0.7, { size: 34, face: HEAVY, valign: "middle" });
+    T(s, who, x + 2.3, 5.45, cw - 2.3, 0.3, { size: 12.5, bold: true, valign: "middle" });
+    T(s, d, x + 2.3, 5.75, cw - 2.3, 0.55, { size: 11.5, color: C.text2, lsm: 1.25 });
+  });
+  callout(s, "친구를 찾으러 온 사람에게 **볼거리를 먼저 내밀면**, 반발은 반복됩니다.", 6.42, KAKAO, { size: 15 });
+}
+
+// 13. 양면시장
+{
+  const s = light(S1, 13, { k: "양면시장으로 보면", kc: KAKAO, t: "한 화면에 고객이 둘이면, 한쪽은 불편해진다", sub: "플랫폼은 돈을 내는 광고주와 무료로 쓰는 이용자를 함께 상대합니다.", src: "Rochet & Tirole (2003) · Platform Competition in Two-Sided Markets  |  가족 이용 사례는 팀의 분석" });
   const cw = 4.9, xL = MX, xR = W - MX - cw, cx = MX + cw, mw = xR - cx;
   const headCard = (x, small, big, col, fill) => {
     rect(s, x, 2.15, cw, 1.15, { fill, line: col === KAKAO ? "E6CF00" : C.accent1, name: big });
     T(s, small, x + 0.3, 2.28, cw - 0.6, 0.3, { size: 12, face: MED, color: C.text2 });
     T(s, big, x + 0.3, 2.6, cw - 0.6, 0.55, { size: 26, face: HEAVY, valign: "middle" });
   };
-  headCard(xL, "돈을 내는 쪽", "광고주", KAKAO, YL);
-  headCard(xR, "연락하는 쪽", "가족 이용자", OURS, THEME.colors.accent3);
+  headCard(xL, "고객 1 · 돈을 내는 쪽", "광고주", KAKAO, YL);
+  headCard(xR, "고객 2 · 연락하는 쪽", "가족 이용자", OURS, THEME.colors.accent3);
   s.addShape(pres.shapes.OVAL, { x: cx + mw / 2 - 0.62, y: 2.1, w: 1.24, h: 1.24, fill: { color: THEME.colors.dk1 }, line: { type: "none" }, objectName: "플랫폼" });
-  T(s, "플랫폼", cx + mw / 2 - 0.62, 2.1, 1.24, 1.24, { size: 13, bold: true, color: C.background1, align: "center", valign: "middle" });
-  const rows = [["광고를 더 많이 보여주기", "가족 이름을 바로 찾기"], ["앱에 머무는 시간 늘리기", "단순한 화면에서 대화하기"], ["광고 클릭으로 연결하기", "짧게 안부를 확인하고 나가기"]];
+  T(s, "한 화면", cx + mw / 2 - 0.62, 2.1, 1.24, 1.24, { size: 13, bold: true, color: C.background1, align: "center", valign: "middle" });
+  const rows = [["더 많이 보이기", "가족 이름을 바로 찾기"], ["더 오래 머물게 하기", "단순한 화면에서 대화하기"], ["더 많이 눌리기", "짧게 안부 묻고 나가기"]];
   rows.forEach(([a, b], i) => {
     const y = 3.7 + i * 0.95;
     rect(s, xL, y, cw, 0.75, { fill: "FFFFFF", line: C.accent5 });
@@ -444,13 +485,13 @@ pres.addSection({ title: S1 });
   });
 }
 
-// 13. 서로 다른 관계
+// 14. 섞인 관계
 {
-  const s = light(S1, 13, { k: "이용자 경험", kc: KAKAO, t: "한 친구 목록에 담긴 서로 다른 관계", sub: "친구탭에는 연락처가 함께 있지만, 소식을 나누고 싶은 범위는 다릅니다.", src: "연합뉴스 · 2025.09.28  /  한국언론진흥재단 · 미디어 서베이 2025년 6호  |  가족 상황은 팀의 해석" });
+  const s = light(S1, 14, { k: "섞인 관계", kc: KAKAO, t: "부장님과 엄마가 같은 피드에 산다", sub: "친구탭에는 모든 연락처가 함께 있지만, 소식을 나누고 싶은 범위는 다릅니다.", src: "연합뉴스 · 2025.09.28  /  한국언론진흥재단 · 미디어 서베이 2025년 6호  |  가족 상황은 팀의 해석" });
   const rows = [
-    ["직장", "사적인 사진을 어디까지 공유할까", "상사나 거래처가 친구로 등록돼 있으면 프로필 변경을 알리는 일이 부담스러울 수 있습니다."],
-    ["지인", "자주 연락하지 않는 사람의 소식까지", "연락처를 찾으러 왔다가 원치 않는 게시물이나 광고를 먼저 볼 수 있습니다."],
-    ["가족", "부모님이 원하는 건 자녀와 바로 연락하는 일", "익숙한 목록의 위치가 바뀌면, 이름을 찾는 데 한 단계가 더 필요합니다."],
+    ["직장", "부장님께 내 주말 사진이 알려진다면", "상사나 거래처가 친구로 등록돼 있으면 프로필 변경 소식이 부담스러울 수 있습니다."],
+    ["지인", "십 년 전 동창의 근황이 먼저 보인다면", "연락처를 찾으러 왔다가 원치 않는 게시물이나 광고를 먼저 볼 수 있습니다."],
+    ["가족", "엄마가 원하는 건 아들 이름 하나", "익숙한 목록의 위치가 바뀌면, 이름을 찾는 데 한 단계가 더 필요합니다."],
   ];
   rows.forEach(([lab, h, d], i) => {
     const y = 2.2 + i * 1.45, fam = i === 2;
@@ -462,43 +503,65 @@ pres.addSection({ title: S1 });
   });
 }
 
-// 14. 1부 정리 (검정)
+// 15. 사례 결론 (검정)
 {
-  const s = dark(S1, 14, { k: "1부 정리 · 팀의 해석", kc: KAKAO, t: "친구탭에서 부딪힌 세 가지 조건", src: "카카오 · 연간 실적 및 if(kakao)25  /  KT나스미디어 · 2025 NPR" });
-  T(s, ["빠른 연락과", "광고 노출 사이의", "갈림길"], MX, 2.3, 6, 2.4, { size: 40, face: HEAVY, color: C.background1, lsm: 1.2, valign: "middle" });
-  rect(s, MX, 5.05, 1.2, 0.1, { fill: KAKAO });
-  const it = [["재무", "광고를 보여줄 지면이 매출원이 됩니다."], ["시장", "부모와 자녀 세대가 이미 널리 씁니다."], ["서비스 운영", "대화 · 피드 · 쇼핑이 한 앱에 모여 있습니다."]];
+  const s = dark(S1, 15, { k: "사례의 결론 · 팀의 해석", kc: KAKAO, src: "카카오 · 연간 실적 및 if(kakao)25  /  KT나스미디어 · 2025 NPR" });
+  T(s, ["문제는", "디자인이 아니라", "**청구서**였다"], MX, 1.4, 6.2, 3.2, { size: 46, face: HEAVY, color: C.background1, onDark: true, em: KAKAO, lsm: 1.15, valign: "middle" });
+  rect(s, MX, 4.9, 1.2, 0.1, { fill: KAKAO });
+  T(s, ["청구서를 바꾸면,", "화면도 바뀌지 않을까?"], MX, 5.2, 6, 0.95, { size: 20, face: MED, color: C.accent5, lsm: 1.35 });
+  const it = [["재무", "광고 지면이 톡비즈 매출의 약 58%"], ["시장", "부모와 자녀 세대가 모두 99%"], ["서비스 운영", "대화 · 피드 · 쇼핑이 한 앱에"]];
   it.forEach(([a, b], i) => {
-    const y = 2.15 + i * 1.4;
+    const y = 1.6 + i * 1.5;
     hline(s, 7.2, y, W - MX - 7.2, C.text2);
-    T(s, a, 7.2, y + 0.2, 5, 0.32, { size: 13, face: MED, color: KAKAO });
-    T(s, b, 7.2, y + 0.58, W - MX - 7.2, 0.5, { size: 19, face: MED, color: C.background1 });
+    T(s, a, 7.2, y + 0.22, 5, 0.32, { size: 13, face: MED, color: KAKAO });
+    T(s, b, 7.2, y + 0.6, W - MX - 7.2, 0.55, { size: 20, face: MED, color: C.background1 });
   });
-  hline(s, 7.2, 2.15 + 3 * 1.4, W - MX - 7.2, C.text2);
+  hline(s, 7.2, 1.6 + 3 * 1.5, W - MX - 7.2, C.text2);
+  T(s, "세 조건이 겹치면 화면은 돈을 내는 쪽으로 기울 유인이 생깁니다.", 7.2, 6.3, W - MX - 7.2, 0.4, { size: 13, color: C.accent6 });
 }
 
-// 15. 2부 장 표지
+// 16. 장 표지 — 대안
 pres.addSection({ title: S2 });
 {
-  const s = dark(S2, 15, {});
-  T(s, "2부   대안 설계", MX, 1.9, 6, 0.4, { size: 16, face: MED, color: C.accent5 });
-  rect(s, MX, 2.5, 0.9, 0.1, { fill: OURS });
-  T(s, "우리집 오늘", MX, 2.85, 7, 1.0, { size: 52, face: HEAVY, color: C.background1, valign: "middle" });
-  T(s, ["부모님의 부탁이 해결될 때", "수익이 생기는 가족 전용 앱"], MX, 4.1, 6.5, 0.9, { size: 18, color: C.accent5, lsm: 1.4 });
-  T(s, "발표 시간 13분", MX, 6.75, 4, 0.3, { size: 11, color: C.accent6 });
-  rect(s, 8.55, 0.85, 3.95, 6.0, { fill: PANEL, r: 0.08, name: "화면 배경" });
-  rect(s, 8.55, 0.85, 3.95, 0.08, { fill: OURS });
-  phone(s, "app_mom_request.jpg", 9.35, 1.15, 5.0, "엄마의 가족방 · 정수기 필터 구매 부탁");
-  T(s, "시제품 · 엄마의 가족방에 남긴 구매 부탁", 8.55, 6.42, 3.95, 0.3, { size: 11, color: C.accent5, align: "center" });
+  const s = divider(S2, 16, {
+    bg: "FAMILY", accent: OURS, small: "ALTERNATIVE  ·  우리집 오늘", tw: 7.7, size: 46,
+    big: ["NO BILLBOARDS", "IN THE **FAMILY ROOM.**"],
+    kor: "가족방에는 광고판을 걸지 않는다",
+    note: "부모님 화면에는 광고 0개, 돈은 부탁이 해결될 때만",
+  });
+  rect(s, 8.75, 0.85, 3.93, 6.0, { fill: PANEL, r: 0.08, name: "화면 배경" });
+  rect(s, 8.75, 0.85, 3.93, 0.08, { fill: OURS });
+  phone(s, "app_mom_request.jpg", 9.6, 1.15, 5.0, "엄마의 가족방 · 정수기 필터 구매 부탁");
+  T(s, "시제품 · 엄마가 가족방에 남긴 구매 부탁", 8.75, 6.42, 3.93, 0.3, { size: 11, color: C.accent5, align: "center" });
 }
 
-// 16. 서비스 제안
+// 17. 질문을 바꾸다
 {
-  const s = light(S2, 16, { k: "우리집 오늘 · 서비스 제안", t: "따로 사는 부모님과 자녀의 가족 앱", src: "사용자 제공 ‘우리집 오늘’ 시제품 화면과 서비스 설계" });
+  const s = light(S2, 17, { k: "질문을 바꾸다", t: "같은 가족, 다른 질문", src: "팀의 대안 설계" });
+  const q = (y, label, fill, lineC, labC, txt, hlFill, hlW, dim) => {
+    tag(s, label, MX, y, 2.3, { fill, line: lineC, color: labC, h: 0.36, size: 12 });
+    rect(s, MX, y + 0.95, hlW, 0.34, { fill: hlFill, name: `${label} 형광펜` });
+    T(s, txt, MX, y + 0.5, CW, 0.85, { size: 38, face: HEAVY, color: dim ? C.text2 : C.text1, valign: "middle", em: C.accent2 });
+  };
+  q(2.05, "광고 모델의 질문", KAKAO, undefined, C.text1, "어떻게 하면 더 오래 보게 할까?", YL, 7.0, true);
+  T(s, "↓", MX, 3.55, 1, 0.5, { size: 26, face: HEAVY, color: C.accent6, valign: "middle" });
+  q(4.0, "우리집 오늘의 질문", OURS, undefined, C.background1, "어떻게 하면 엄마의 부탁을 **더 빨리 끝낼까?**", "FFD0CC", 9.5, false);
+  const chips = ["앱에 오래 머물 필요가 없다", "부모님 화면에 광고 0개", "돈은 부탁이 해결될 때"];
+  const gap = 0.3, cw = (CW - gap * 2) / 3;
+  chips.forEach((c, i) => {
+    const x = MX + i * (cw + gap);
+    rect(s, x, 5.85, cw, 0.62, { fill: THEME.colors.accent3, line: C.accent1, name: `결과 ${i + 1}` });
+    T(s, c, x, 5.85, cw, 0.62, { size: 16, face: MED, color: C.accent2, align: "center", valign: "middle" });
+  });
+}
+
+// 18. 서비스 소개
+{
+  const s = light(S2, 18, { k: "우리집 오늘", t: "따로 사는 가족 4~6명만의 방", src: "사용자 제공 ‘우리집 오늘’ 시제품 화면과 서비스 설계" });
   const it = [
-    ["초대한 가족 **4~6명**", "가족방에서 안부와 부탁을 나눕니다."],
-    ["부모 화면에는 광고 **0개**", "대화방에서 큰 버튼으로 답합니다."],
-    ["부탁이 **구매**로 이어질 때 수익", "제휴 판매 수수료와 소모품 재주문이 수입원입니다."],
+    ["초대받은 가족 **4~6명**", "부장님도 동창도 없는, 가족만의 방"],
+    ["부모 화면에는 광고 **0개**", "익숙한 대화방에서 큰 버튼으로 답합니다."],
+    ["부탁이 **구매**로 끝날 때 수익", "제휴 판매 수수료와 소모품 재주문이 수입원"],
   ];
   it.forEach(([a, b], i) => {
     const y = 2.0 + i * 1.45;
@@ -513,21 +576,22 @@ pres.addSection({ title: S2 });
   T(s, "부모 계정 · 가족방 화면", 9.2, 6.48, 3.5, 0.28, { size: 11, color: C.text2, align: "center" });
 }
 
-// 17. 핵심 대응표
+// 19. 핵심 대응표: 원인 → 처방
 {
-  const s = light(S2, 17, { k: "설계 대응", t: "친구탭 사례를 가족 앱 설계에 반영한 방법", sub: "네 가지 기준으로 두 서비스의 선택을 나란히 놓았습니다.", src: "팀의 사례 분석 및 대안 설계" });
-  table(s, ["기준", "카카오톡 친구탭에서 본 조건", "우리집 오늘의 설계"], [
+  const s = light(S2, 19, { k: "원인 → 처방", t: "친구탭에서 본 원인을 하나씩 뒤집었다", sub: "왼쪽은 사례에서 찾은 원인, 오른쪽은 우리집 오늘의 설계입니다.", src: "팀의 사례 분석 및 대안 설계" });
+  table(s, ["기준", "카카오톡 친구탭 · 원인", "우리집 오늘 · 처방"], [
     ["돈", "광고주가 노출에 비용을 냄", "구매가 성사되면 **판매처가 수수료** 지급"],
     ["관계", "직장 · 지인 · 가족이 한 목록에 섞임", "초대받은 **가족 4~6명**만 참여"],
-    ["화면", "피드에서 친구 소식과 광고를 함께 봄", "부모 화면에는 **대화방과 큰 답 버튼**"],
-    ["가치", "광고를 보여줄 기회가 늘어남", "**부탁을 해결**하고 안부를 확인하면 완료"],
-  ], MX, 2.15, [1.6, 5.0, 5.43], { headFill: [C.text1, KAKAO, OURS], rowH: 0.78, size: 17, firstCenter: true, tintCol: 2 });
-  callout(s, "회사가 수수료를 받는 순간과 **가족의 부탁이 해결되는 순간**을 맞췄습니다.", 6.3, OURS);
+    ["화면", "친구 소식과 광고가 섞인 피드", "부모 화면에는 **대화방과 큰 답 버튼**"],
+    ["성공 지표", "노출 기회와 체류시간", "**부탁 해결**과 구매 완료"],
+    ["반발 신호", "1점 리뷰 · 6일 만의 복원 방침", "부탁이 늦어지면 **수익도 0**"],
+  ], MX, 2.12, [1.75, 4.9, 5.38], { headFill: [C.text1, KAKAO, OURS], rowH: 0.7, size: 16, firstCenter: true, tintCol: 2 });
+  callout(s, "회사가 돈을 버는 순간과 **가족의 일이 끝나는 순간**을 맞췄습니다.", 6.38, OURS);
 }
 
-// 18. 대안 수익 구조
+// 20. 대안 수익 구조
 {
-  const s = light(S2, 18, { k: "우리집 오늘 · 수익 구조", t: "구매가 성사되면 판매처가 수수료를 낸다", src: "팀의 제안 모델  |  부모용 가족방에는 광고를 두지 않음" });
+  const s = light(S2, 20, { k: "돈의 흐름", t: "판매처는 ‘팔렸을 때만’ 돈을 낸다", src: "팀의 제안 모델  |  부모용 가족방에는 광고를 두지 않음" });
   moneyFlow(s, {
     accent: OURS, inLabel: "부탁 · 구매", outLabel: "가족방 · 주문 공유",
     left: [{ t: "부모님", s: "필요한 물건을 부탁" }, { t: "자녀", s: "판매처 비교 · 구매" }],
@@ -535,21 +599,21 @@ pres.addSection({ title: S2 });
     right: [
       { t: "제휴 판매처", s: "첫 구매가 성사될 때", big: "주 수익", label: "판매 수수료", hot: true },
       { t: "제휴 판매처", s: "소모품을 다시 살 때", big: "반복", label: "반복 수수료", hot: true },
-      { t: "선물 구매자", s: "마음 카드 · 선물은 보조 수익", label: "선물 결제" },
+      { t: "광고주", s: "이 모델의 수입원에서 뺐습니다", label: "없음", ghost: true },
     ],
   });
-  callout(s, "주 수익은 **구매 연결 수수료**이며, 소모품을 재주문하면 같은 수익이 반복됩니다.", 6.35, OURS, { size: 15 });
+  callout(s, "판매처가 팔렸을 때만 내니, 우리도 **부탁이 해결돼야** 돈을 법니다.", 6.35, OURS, { size: 15 });
 }
 
-// 19. 구매 여정
+// 21. 구매 여정
 {
-  const s = light(S2, 19, { k: "제안한 구매 여정", t: "정수기 필터를 부탁하고 다시 사기까지", sub: "부모님이 대화방에 “정수기 필터 사 줘”라고 쓰고 사진을 올리는 상황입니다.", src: "팀의 서비스 설계  |  판매처 비교 · 주문 · 배송 공유 · 재주문은 제안 기능" });
+  const s = light(S2, 21, { k: "제안한 구매 여정", t: "필터 하나가 두 번 돈이 되는 법", sub: "부모님이 대화방에 “정수기 필터 사 줘”라고 쓰고 사진을 올리는 상황입니다.", src: "팀의 서비스 설계  |  판매처 비교 · 주문 · 배송 공유 · 재주문은 제안 기능" });
   const st = [
     ["부모", "부탁", "필터 사진을\n가족방에 올림"],
     ["자녀", "비교", "판매처 3곳의\n가격 확인"],
-    ["자녀", "구매", "부모님 집으로\n배송지 입력", "판매 수수료"],
+    ["자녀", "구매", "부모님 집으로\n배송지 입력", "첫 번째 수수료"],
     ["가족", "배송 공유", "주문 · 배송 · 도착을\n가족방에서 확인"],
-    ["자녀", "재주문", "교체 시기 알림을\n받고 다시 구매", "반복 수수료"],
+    ["자녀", "재주문", "교체 시기 알림을\n받고 다시 구매", "두 번째 수수료"],
   ];
   const gap = 0.38, bw = (CW - gap * 4) / 5;
   st.forEach(([who, t, d, fee], i) => {
@@ -562,15 +626,15 @@ pres.addSection({ title: S2 });
     T(s, d.split("\n"), x, 4.15, bw, 0.8, { size: 14, color: C.text1, align: "center", lsm: 1.35 });
     if (fee) {
       vline(s, x + bw / 2, 5.05, 0.35, C.accent1, 1.25);
-      tag(s, "₩ " + fee, x + 0.15, 5.45, bw - 0.3, { fill: THEME.colors.accent3, line: C.accent1, color: C.accent2, h: 0.4, size: 13 });
+      tag(s, "₩ " + fee, x + 0.1, 5.45, bw - 0.2, { fill: THEME.colors.accent3, line: C.accent1, color: C.accent2, h: 0.4, size: 13 });
     }
   });
   callout(s, "수익은 실제 구매가 성사되는 **두 순간**에만 생깁니다.", 6.3, OURS, { size: 15 });
 }
 
-// 20. 수수료 추정 (검정)
+// 22. 수수료 추정 (검정)
 {
-  const s = dark(S2, 20, { k: "수수료 매출 추정 · 모든 입력은 가정", t: "1만 가구가 한 달에 두 번 구매한다면", src: "비용 차감 전 수수료 매출  |  3%는 예시 요율(쿠팡 파트너스 2025년 7월 가이드)  |  검증할 값은 가구당 부탁 건수와 구매 전환율" });
+  const s = dark(S2, 22, { k: "작게 잡은 첫 계산 · 모든 입력은 가정", t: "1만 가구가 한 달에 두 번 산다면", src: "비용 차감 전 수수료 매출  |  3%는 예시 요율(쿠팡 파트너스 2025년 7월 가이드)  |  검증할 값은 가구당 부탁 건수와 구매 전환율" });
   s.addText([{ text: "월 ", options: { fontSize: 40, fontFace: MED, color: C.background1 } }, { text: "1,800만", options: { fontSize: 76, fontFace: HEAVY, color: C.accent1 } }, { text: " 원", options: { fontSize: 40, fontFace: MED, color: C.background1 } }], { x: MX, y: 1.95, w: 7.3, h: 1.35, margin: 0, valign: "middle", isTextBox: true });
   T(s, "연 2억 1,600만 원", MX, 3.35, 7, 0.45, { size: 20, face: MED, color: C.accent5 });
   T(s, "1만 가구 × 월 2건 × 3만 원 × 3%", MX, 3.85, 7, 0.35, { size: 14, color: C.accent6 });
@@ -596,9 +660,9 @@ pres.addSection({ title: S2 });
   T(s, "부탁 2건이 모두 구매로 이어질 때", px + 0.35, 6.15, pw - 0.7, 0.35, { size: 11.5, color: C.accent6 });
 }
 
-// 21. 모델 비교
+// 23. 모델 비교
 {
-  const s = light(S2, 21, { k: "모델 비교", t: "어떤 행동에서 매출이 생기나", sub: "광고 노출과 구매 완료는 회사가 집중할 일을 다르게 만듭니다.", src: "팀의 모델 비교  |  카카오톡 열은 피드 광고에 한정" });
+  const s = light(S2, 23, { k: "한 문장 비교", t: "광고는 ‘시간’을 팔고, 우리는 ‘해결’을 판다", sub: "광고 노출과 구매 완료는 회사가 집중할 일을 다르게 만듭니다.", src: "팀의 모델 비교  |  카카오톡 열은 피드 광고에 한정" });
   table(s, ["비교 기준", "카카오톡 피드 광고", "우리집 오늘 구매 연결"], [
     ["돈 버는 방식", "광고를 노출하고 광고비를 받음", "부탁한 물건이 팔리면 **수수료**를 받음"],
     ["사용자 경험", "친구 소식을 보면서 광고를 접함", "사려던 물건을 비교하고 주문함"],
@@ -608,9 +672,9 @@ pres.addSection({ title: S2 });
   callout(s, "가족 입장에서 성공은 **필요한 물건이 제때 도착하는 것**입니다.", 6.3, OURS);
 }
 
-// 22. 시제품 화면
+// 24. 시제품 화면
 {
-  const s = light(S2, 22, { k: "시제품 · 실제 화면", t: "부모는 답하고, 자녀는 묻는다", src: "‘우리집 오늘’ 시제품 직접 캡처 · 핵심 조작 부분 확대" });
+  const s = light(S2, 24, { k: "시제품 · 실제 화면", t: "부모는 누르기만, 자녀는 묻기만", src: "‘우리집 오늘’ 시제품 직접 캡처 · 핵심 조작 부분 확대" });
   const fw = 2.62, fh = fw / 0.75, g = 0.3, groupGap = 0.87;
   const groups = [["부모 화면 · 엄마 계정", C.text1, [["crop_mom_card.jpg", "카드에 큰 버튼으로 답하기"], ["crop_mom_request.jpg", "대화방에 구매 부탁 남기기"]]],
     ["자녀 화면 · 민수 계정", OURS, [["crop_minsu_home.jpg", "안부 질문을 한 번에 보내기"], ["crop_minsu_card.jpg", "마음 카드의 답 버튼 정하기"]]]];
@@ -618,18 +682,18 @@ pres.addSection({ title: S2 });
     const gx = MX + gi * (2 * fw + g + groupGap);
     rect(s, gx, 1.85, 2 * fw + g, 0.4, { fill: col, name: lab });
     T(s, lab, gx, 1.85, 2 * fw + g, 0.4, { size: 13, bold: true, color: C.background1, align: "center", valign: "middle" });
-    shots.forEach(([f, cap], i) => {
+    shots.forEach(([f, cp], i) => {
       const x = gx + i * (fw + g);
-      pic(s, f, x, 2.42, fw, fh, { alt: cap });
-      rect(s, x, 2.42, fw, fh, { line: C.accent5, name: `${cap} 테두리` });
-      T(s, cap, x - 0.1, 2.42 + fh + 0.12, fw + 0.2, 0.35, { size: 13.5, face: MED, align: "center" });
+      pic(s, f, x, 2.42, fw, fh, { alt: cp });
+      rect(s, x, 2.42, fw, fh, { line: C.accent5, name: `${cp} 테두리` });
+      T(s, cp, x - 0.1, 2.42 + fh + 0.12, fw + 0.2, 0.35, { size: 13.5, face: MED, align: "center" });
     });
   });
 }
 
-// 23. 1분 시연
+// 25. 1분 시연
 {
-  const s = light(S2, 23, { k: "1분 시연", t: "엄마의 필터 부탁이 주문으로 이어지는 과정", src: "0:00–0:15 부탁 등록 · 확인은 시제품  /  가격 비교 · 결제 · 배송 공유는 제안 시나리오" });
+  const s = light(S2, 25, { k: "1분 시연", t: "엄마의 필터 부탁이 주문이 되기까지", src: "0:00–0:15 부탁 등록 · 확인은 시제품  /  가격 비교 · 결제 · 배송 공유는 제안 시나리오" });
   const rows = [["0:00", "엄마", "필터 사진과 부탁 남기기", "시제품"], ["0:15", "민수", "부탁을 열고 판매처 3곳 비교", "비교 예정"], ["0:35", "민수", "엄마 집 주소로 주문", "설계안"], ["0:50", "엄마", "가족방에서 배송 상태 확인", "설계안"]];
   const tw = 7.9;
   hline(s, MX, 2.05, tw, C.text1, 1);
@@ -649,9 +713,9 @@ pres.addSection({ title: S2 });
   T(s, "현 시제품 · 판매처 찾기는 준비 중", 9.35, 6.53, 3.35, 0.28, { size: 11, color: C.text2, align: "center" });
 }
 
-// 24. 벤치마킹 1
+// 26. 벤치마킹 1 — 선물하기
 {
-  const s = light(S2, 24, { k: "벤치마킹 1 · 카카오톡 선물하기", t: "카카오톡 선물하기의 구매자와 수령인", sub: "결제하는 사람과 상품을 받는 사람이 다른 거래 방식입니다.", src: "카카오 · 2025년 연간·4분기 실적 보도자료(2026.02.12) 원문 캡처  |  2,534억 원은 선물하기와 톡딜 등을 포함한 커머스 매출" });
+  const s = light(S2, 26, { k: "이미 있는 습관", t: "‘내가 사고 엄마가 받는’ 거래는 이미 있다", sub: "카카오톡 선물하기도 결제하는 사람과 받는 사람이 다릅니다.", src: "카카오 · 2025년 연간·4분기 실적 보도자료(2026.02.12) 원문 캡처  |  2,534억 원은 선물하기와 톡딜 등을 포함한 커머스 매출" });
   const flow = (y, name, col, fill, nodes, labels) => {
     rect(s, MX, y, 0.07, 0.85, { fill: col });
     T(s, name, MX + 0.25, y, 2.0, 0.85, { size: 16, face: HEAVY, valign: "middle" });
@@ -675,9 +739,9 @@ pres.addSection({ title: S2 });
   T(s, ["← 카카오 보도자료", "원문 문단"], sx, 5.6, 2.2, 0.7, { size: 11, color: C.accent6, lsm: 1.35 });
 }
 
-// 25. 벤치마킹 2
+// 27. 벤치마킹 2 — 정기배송 · 제휴
 {
-  const s = light(S2, 25, { k: "벤치마킹 2 · 정기배송과 제휴 판매", t: "정기배송의 주기와 제휴 구매의 수수료", src: "Amazon · How you can save time and money with Amazon Subscribe & Save 원문 캡처  /  쿠팡 파트너스 · 이용 가이드 2025년 7월판 42쪽 캡처" });
+  const s = light(S2, 27, { k: "다시 사는 순간", t: "돈은 ‘다시 사는 순간’에 있다", src: "Amazon · How you can save time and money with Amazon Subscribe & Save 원문 캡처  /  쿠팡 파트너스 · 이용 가이드 2025년 7월판 42쪽 캡처" });
   const cw = (CW - 0.6) / 2;
   [["cap_amazon_sns.png", "Amazon Subscribe & Save", "최대 15%", "할인", "정한 주기로 배송 · 최대 15% 할인", "교체 시기 알림과 원터치 재주문"],
    ["cap_coupang42.png", "쿠팡 파트너스", "3%", "기본 예시 요율", "제휴 링크로 구매하면 수수료 지급", "부탁한 물건을 사면 판매처가 수수료 지급"]].forEach(([img, name, big, bl, d, apply], i) => {
@@ -694,29 +758,29 @@ pres.addSection({ title: S2 });
   });
 }
 
-// 26. 실행 계획
+// 28. 실행 계획
 {
-  const s = light(S2, 26, { k: "실행 계획", t: "시제품 다음에 무엇을 검증할까", sub: "각 단계마다 다음 단계로 넘어가기 전에 확인할 행동이 있습니다.", src: "1단계는 시제품 기준  |  2~4단계는 계획이며 시범 가구 수와 기간은 미정" });
-  const st = [["시제품 완성", "가족방 · 안부 묻기 · 구매 부탁", "핵심 화면 작동", true], ["가족 시범 운영", "실제 가족이 매주 사용하는지 관찰", "가구당 월 부탁 건수"], ["구매 기능 연결", "가격 비교 · 주문 · 배송 상태 공유", "부탁의 구매 전환율"], ["재주문 확장", "소모품 교체 알림 · 선물 기능", "재주문율"]];
+  const s = light(S2, 28, { k: "실행 계획", t: "첫 삽은 작게, 한 단계에 숫자 하나씩", sub: "다음 단계로 넘어가기 전에 확인할 숫자를 하나씩만 정했습니다.", src: "1단계는 시제품 기준  |  2~4단계는 계획이며 시범 가구 수와 기간은 미정" });
+  const st = [["만든다", "가족방 · 안부 묻기 · 구매 부탁", "핵심 화면 작동", true], ["모은다", "실제 가족이 매주 쓰는지 시범 운영", "가구당 월 부탁 건수"], ["연결한다", "가격 비교 · 주문 · 배송 상태 공유", "부탁의 구매 전환율"], ["다시 산다", "소모품 교체 알림 · 선물 기능", "재주문율"]];
   const gap = 0.35, cw = (CW - gap * 3) / 4, ly = 2.55;
   hline(s, MX, ly, CW, C.accent5, 1.5);
   hline(s, MX, ly, cw / 2, C.accent1, 2.5);
   st.forEach(([t, d, m, now], i) => {
     const x = MX + i * (cw + gap);
     s.addShape(pres.shapes.OVAL, { x: x, y: ly - 0.14, w: 0.28, h: 0.28, fill: { color: now ? THEME.colors.accent1 : "FFFFFF" }, line: { color: now ? THEME.colors.accent1 : THEME.colors.accent6, width: 1.25 } });
-    if (now) tag(s, "현재", x + 0.4, ly - 0.17, 0.7, { fill: OURS, color: C.background1, h: 0.3, size: 10.5 });
+    if (now) tag(s, "지금", x + 0.4, ly - 0.17, 0.7, { fill: OURS, color: C.background1, h: 0.3, size: 10.5 });
     T(s, String(i + 1).padStart(2, "0"), x, 2.95, 1, 0.4, { size: 16, face: HEAVY, color: now ? C.accent2 : C.accent6 });
-    T(s, t, x, 3.35, cw, 0.5, { size: 21, face: HEAVY });
-    T(s, d, x, 3.95, cw - 0.1, 0.75, { size: 13.5, color: C.text2, lsm: 1.35 });
+    T(s, t, x, 3.35, cw, 0.55, { size: 26, face: HEAVY });
+    T(s, d, x, 3.98, cw - 0.1, 0.75, { size: 13.5, color: C.text2, lsm: 1.35 });
     rect(s, x, 5.0, cw, 1.1, { fill: now ? THEME.colors.accent3 : "FFFFFF", line: now ? C.accent1 : C.accent5, name: `확인 지표 ${i + 1}` });
-    T(s, "확인할 것", x + 0.2, 5.1, cw - 0.4, 0.28, { size: 10.5, face: MED, color: C.accent6 });
+    T(s, "확인할 숫자", x + 0.2, 5.1, cw - 0.4, 0.28, { size: 10.5, face: MED, color: C.accent6 });
     T(s, m, x + 0.2, 5.4, cw - 0.4, 0.5, { size: 16, bold: true, color: now ? C.accent2 : C.text1, valign: "middle" });
   });
 }
 
-// 27. 리스크
+// 29. 리스크
 {
-  const s = light(S2, 27, { k: "리스크와 대응", t: "가족이 새 앱을 쓰게 만드는 조건", sub: "가장 큰 장벽은 가족이 카카오톡을 이미 익숙하게 쓴다는 점입니다.", src: "팀의 리스크 검토와 시범 운영 계획" });
+  const s = light(S2, 29, { k: "리스크와 대응", t: "가장 큰 경쟁자는 카카오톡이 아니라 ‘귀찮음’", sub: "가족은 이미 카카오톡에 익숙합니다. 새 앱은 하나를 확실히 해결해야 합니다.", src: "팀의 리스크 검토와 시범 운영 계획" });
   table(s, ["우려", "설계와 검증 방법"], [
     ["새 앱으로 옮기는 수고", "가족의 부탁 · 확인 · 구매를 한곳에서 해결"],
     ["부모님께 쇼핑을 권하는 부담", "부모 화면에는 광고 없이, 자녀의 구매 화면에만 상품 표시"],
@@ -726,43 +790,43 @@ pres.addSection({ title: S2 });
   ], MX, 2.15, [4.3, 7.73], { headFill: [C.text1, OURS], rowH: 0.74, size: 16 });
 }
 
-// 28. 시사점
+// 30. 맺음말
 pres.addSection({ title: S3 });
 {
-  const s = dark(S3, 28, { src: "화면 · ‘우리집 오늘’ 시제품 직접 캡처 (엄마 계정 · 마음 카드)" });
-  kicker(s, "시사점", OURS, true);
-  T(s, "누가 왜 돈을 낼까", MX, 1.3, 7, 0.9, { size: 40, face: HEAVY, color: C.background1, valign: "middle" });
+  const s = dark(S3, 30, { src: "화면 · ‘우리집 오늘’ 시제품 직접 캡처 (엄마 계정 · 마음 카드)" });
+  kicker(s, "맺으며", OURS, true);
+  T(s, ["“화면은", "돈 내는 사람을 **닮는다.**”"], MX, 1.0, 7.8, 1.9, { size: 40, face: HEAVY, color: C.background1, onDark: true, lsm: 1.15, valign: "middle" });
   const stmt = (y, col, who, line) => {
     rect(s, MX, y, 0.07, 0.95, { fill: col });
     T(s, who, MX + 0.28, y, 6, 0.32, { size: 12.5, face: MED, color: C.accent6 });
-    T(s, line, MX + 0.28, y + 0.38, 7.2, 0.55, { size: 20, face: MED, color: C.background1 });
+    T(s, line, MX + 0.28, y + 0.38, 7.6, 0.55, { size: 19, face: MED, color: C.background1 });
   };
-  stmt(2.75, KAKAO, "카카오톡", "광고주는 이용자의 관심에 돈을 냅니다.");
-  stmt(4.0, OURS, "우리집 오늘", "판매처는 가족의 구매가 성사될 때 돈을 냅니다.");
-  T(s, ["누가 왜 돈을 내고, 그때 이용자가", "하려던 일도 함께 해결되는가?"], MX, 5.45, 7, 0.85, { size: 17, color: C.accent1, lsm: 1.35, bold: true });
+  stmt(3.25, KAKAO, "카카오톡 친구탭", "광고주가 원하는 ‘머무는 화면’을 닮아 갔고");
+  stmt(4.45, OURS, "우리집 오늘", "엄마의 부탁이 ‘끝나는 화면’을 닮도록 설계했습니다");
+  T(s, ["누가 왜 돈을 내고, 그때 이용자가", "하려던 일도 함께 해결되는가?"], MX, 5.75, 7.6, 0.85, { size: 17, color: C.accent1, lsm: 1.35, bold: true });
   rect(s, 8.75, 0.95, 3.93, 5.8, { fill: PANEL, r: 0.08, name: "화면 배경" });
   rect(s, 8.75, 0.95, 3.93, 0.08, { fill: OURS });
   phone(s, "app_mom_card.jpg", 9.62, 1.3, 4.65, "엄마 계정 · 자녀가 보낸 마음 카드에 큰 버튼으로 답하기");
   T(s, "부모 화면에는 광고 대신 가족의 안부", 8.75, 6.2, 3.93, 0.3, { size: 11, color: C.accent5, align: "center" });
 }
 
-// 29. 토론
+// 31. 토론
 {
-  const s = dark(S3, 29, { k: "토론", t: "함께 이야기해 보고 싶은 두 가지" });
+  const s = dark(S3, 31, { k: "토론", t: "함께 이야기해 보고 싶은 두 가지" });
   const q = (y, label, col, txt, dk) => {
     hline(s, MX, y, CW, C.text2);
     tag(s, label, MX, y + 0.45, 1.25, { fill: col, color: dk ? C.text1 : C.background1, h: 0.4, size: 13 });
     T(s, txt, MX + 1.7, y + 0.3, CW - 1.7, 1.2, { size: 24, face: MED, color: C.background1, lsm: 1.35 });
   };
-  q(2.2, "질문 1", OURS, ["가족 소통처럼 무료가 익숙한 서비스에서", "구매 연결 수수료만으로 운영이 가능할까요?"]);
-  q(4.1, "질문 2", KAKAO, ["카카오톡이 가족방의 구매 부탁을 연결하는 데 집중했다면", "이용자 경험은 어떻게 달라졌을까요?"], true);
+  q(2.2, "질문 1", OURS, ["가족의 부탁이 생각보다 드물다면", "구매 연결 수수료만으로 운영이 가능할까요?"]);
+  q(4.1, "질문 2", KAKAO, ["카카오톡이 피드 대신 가족방의 부탁을 거래로 연결했다면", "이용자 경험은 어떻게 달라졌을까요?"], true);
   hline(s, MX, 6.0, CW, C.text2);
   T(s, "감사합니다", MX, 6.3, 4, 0.45, { size: 18, face: HEAVY, color: C.accent1 });
 }
 
-// 30. 참고자료
+// 32. 참고자료
 {
-  const s = light(S3, 30, { k: "참고자료", t: "참고문헌과 자료 출처", sub: "자료명을 누르면 원문을 열 수 있습니다. 개별 장표의 발표자 노트에도 출처를 넣었습니다." });
+  const s = light(S3, 32, { k: "참고자료", t: "참고문헌과 자료 출처", sub: "자료명을 누르면 원문이 열립니다. 캡처의 강조 표시와 시제품 화면은 팀 작업입니다." });
   const groups = [
     ["기업 공식자료", [
       ["카카오 · 2025년 4분기 및 연간 실적발표", "https://t1.kakaocdn.net/kakaocorp/admin/ir/results-announcement/5931.pdf"],
@@ -773,23 +837,28 @@ pres.addSection({ title: S3 });
       ["KT나스미디어 · 2025 NPR, 42쪽", "https://www.nasmedia.co.kr/wp-content/uploads/2025/05/2025_NPR_%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C_f.pdf#page=42"],
       ["한국언론진흥재단 · 미디어 서베이 2025년 6호", "https://media.kpf.or.kr/web/media/main.do?dbComFileId=TR10158441"],
       ["Rochet & Tirole (2003) · Platform Competition", "https://doi.org/10.1162/154247603322493212"]]],
-    ["외부 보도", [
+    ["벤치마킹", [
+      ["Amazon · Subscribe & Save 공식 안내", "https://www.aboutamazon.com/news/retail/how-you-can-save-time-and-money-with-amazon-subscribe-save"],
+      ["쿠팡 파트너스 · 이용 가이드, 2025년 7월", "https://partners.coupangcdn.com/partners-guide/partners-guide-20250714121952.pdf#page=42"]]],
+    ["국내 보도", [
       ["연합뉴스 · 개편 직후 앱마켓 리뷰 분석, 2025.09.28", "https://www.yna.co.kr/view/AKR20250926115300017"],
       ["한국일보 · 구글플레이 평점 보도, 2025.09.28", "https://www.hankookilbo.com/news/article/amp/A2025092813430005638"],
       ["연합뉴스 · 친구 목록 복원 방침, 2025.09.30", "https://www.yna.co.kr/amp/view/AKR20250930053051017"],
       ["이데일리 · 목록형 복원 업데이트, 2025.12.16", "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03227526642399176"]]],
-    ["벤치마킹과 시각 자료", [
-      ["Amazon · Subscribe & Save 공식 안내", "https://www.aboutamazon.com/news/retail/how-you-can-save-time-and-money-with-amazon-subscribe-save"],
-      ["쿠팡 파트너스 · 이용 가이드, 2025년 7월", "https://partners.coupangcdn.com/partners-guide/partners-guide-20250714121952.pdf#page=42"],
-      ["시제품 화면 · 우리집 오늘 팀 직접 캡처", null],
-      ["캡처 · 각 원문 화면에 팀이 강조 표시를 더함", null]]],
+    ["해외 선례와 어원 (Wikipedia · 원 출처는 각 문서 각주)", [
+      ["Instagram · July 2022 updates", "https://en.wikipedia.org/wiki/Instagram"],
+      ["Snapchat · 2017년 개편 반발", "https://en.wikipedia.org/wiki/Snapchat"],
+      ["Soap opera · 용어의 유래", "https://en.wikipedia.org/wiki/Soap_opera"]]],
   ];
-  const cw = (CW - 0.6) / 2;
+  const cw = (CW - 0.6) / 2, colOf = [0, 0, 0, 1, 1], yc = [2.05, 2.05];
   groups.forEach(([g, items], gi) => {
-    const x = MX + (gi % 2) * (cw + 0.6), y = 2.05 + Math.floor(gi / 2) * 2.45;
+    const col = colOf[gi], x = MX + col * (cw + 0.6);
+    let y = yc[col];
     hline(s, x, y, cw, C.text1, 1);
-    T(s, g, x, y + 0.12, cw, 0.35, { size: 14, face: HEAVY });
-    items.forEach(([t, url], i) => T(s, t, x, y + 0.6 + i * 0.4, cw, 0.34, { size: 12.5, color: url ? C.accent2 : C.text2, link: url || undefined }));
+    T(s, g, x, y + 0.08, cw, 0.32, { size: 13, face: HEAVY });
+    y += 0.48;
+    items.forEach(([t, url]) => { T(s, t, x, y, cw, 0.3, { size: 12, color: C.accent2, link: url }); y += 0.34; });
+    yc[col] = y + 0.18;
   });
 }
 
