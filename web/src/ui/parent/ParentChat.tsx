@@ -363,6 +363,7 @@ function QuestionBubble({ q, s }: { q: FamilyQuestion; s: FamilyState }) {
       <div className="bub bub-other bub-card">
         <MessageCard design={q.card} message={q.message} photo={q.cardPhoto} textStyle={q.cardText} from={who} size="lg" />
         <div className="bub-card-body">
+          {q.auto && <span className="bub-q-label">자동 안부</span>}
           {!cardOnly && <span className="bub-q-title">{q.text}</span>}
           {body}
         </div>
@@ -376,7 +377,7 @@ function QuestionBubble({ q, s }: { q: FamilyQuestion; s: FamilyState }) {
           <Icon name={iconForText(q.text)} size={24} stroke="var(--accent)" width={2.2} />
         </span>
         <span className="bub-q-titles">
-          <span className="bub-q-label">{q.reminder ? '알림' : '오늘 챙길 일'}</span>
+          <span className="bub-q-label">{q.auto ? '자동 안부' : q.reminder ? '알림' : '오늘 챙길 일'}</span>
           <span className="bub-q-title">{q.text}</span>
         </span>
       </div>

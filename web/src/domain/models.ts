@@ -188,8 +188,10 @@ export interface FamilyQuestion {
   /** 사진 카드의 사진 (data URL) */
   cardPhoto?: string
   cardText?: CardTextStyle
-  /** 자동 안부(반복)로 보내진 경우 */
+  /** 안부 알림에서 보낸 경우 */
   routineId?: string
+  /** 앱이 정한 시간에 자동으로 보낸 경우 (부모님 화면에 '자동 안부'로 표시) */
+  auto?: boolean
   /** 답이 필요 없는 알림 (버튼은 '알겠어요' 하나) */
   reminder?: boolean
   /** 답해 줄 가족 (보통 부모님) */
@@ -204,8 +206,9 @@ export interface FamilyQuestion {
 }
 
 /**
- * 안부 알림 — 정한 요일·시간이 되면 만든 사람(자녀)에게 "여쭤볼 시간이에요"를 알려 준다.
- * 앱이 부모님께 대신 보내지 않는다. 안부는 자녀가 '지금 보내기'를 눌러 직접 보낸다.
+ * 안부 알림 — 만들 때 두 방식 중 하나를 고른다.
+ *  - nudge(기본): 정한 요일·시간이 되면 만든 사람(자녀)에게 "여쭤볼 시간이에요"를 알려 주고, 보내기는 자녀가 직접.
+ *  - auto: 정한 시간에 앱이 부모님께 바로 보낸다(부모님 화면에는 '자동 안부'로 표시). 자녀에게는 보냈다고 알려 준다.
  * 서버가 없는 프로토타입에서는 앱이 열려 있거나 다음에 열릴 때 확인한다(밀린 건 가장 최근 1번만).
  */
 export interface Routine {
@@ -219,6 +222,8 @@ export interface Routine {
   cardPhoto?: string
   cardText?: CardTextStyle
   reminder?: boolean
+  /** 보내는 방식. 없으면 'nudge' (예전 데이터 호환) */
+  mode?: RoutineMode
   /** 0(일)~6(토) */
   days: number[]
   /** 'HH:mm' 여러 개 */
@@ -230,6 +235,9 @@ export interface Routine {
   dueAt?: string
   createdAt: string
 }
+
+export type RoutineMode = 'nudge' | 'auto'
+export const routineModeOf = (r: { mode?: RoutineMode }): RoutineMode => r.mode ?? 'nudge'
 
 export const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 

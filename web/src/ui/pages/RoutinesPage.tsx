@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CARD_DESIGNS, DAY_LABELS, QUESTION_PRESETS, type Routine, cardOf, describeDays, describeTime, memberOf, nameOf } from '../../domain/models'
+import { CARD_DESIGNS, DAY_LABELS, QUESTION_PRESETS, type Routine, type RoutineMode, cardOf, routineModeOf, describeDays, describeTime, memberOf, nameOf } from '../../domain/models'
 import * as R from '../../domain/rules'
 import { useStore } from '../../store/store'
 import { type CardValue, CardSlot } from '../components/cards'
@@ -9,8 +9,9 @@ import { cardFields, cardValueOf, defaultTargets } from '../components/questions
 
 /*
  * 안부 알림 (자녀 화면 탭) — 핸드폰 알람처럼
- * 자녀가 "언제 · 무엇을 · 누구에게"를 정해 두면, 그 시간에 자녀에게 "여쭤볼 시간이에요"를 알려 준다.
- * 앱이 부모님께 대신 보내지 않는다. 안부는 사람이 보내고, 앱은 잊지 않게 돕는다.
+ * 자녀가 "언제 · 무엇을 · 누구에게 · 어떻게"를 정한다. 어떻게는 만들 때 고른다:
+ *  - 나에게 알려 주기(기본): 그 시간에 자녀에게 "여쭤볼 시간이에요"를 알려 주고, 보내기는 자녀가 직접.
+ *  - 자동으로 보내기: 그 시간에 앱이 부모님께 바로 보낸다. 부모님 화면에는 '자동 안부'라고 표시한다.
  */
 
 type Action = 'question' | 'card' | 'reminder'
@@ -24,6 +25,12 @@ interface Draft {
   options: string[]
   card?: CardValue
   targets: string[]
+  mode?: RoutineMode
+}
+
+const MODE_INFO: Record<RoutineMode, { icon: string; label: string; desc: string }> = {
+  nudge: { icon: '🔔', label: '나에게 알려 주기', desc: '그 시간에 나에게 알려 줘요. 보내기는 내가 직접' },
+  auto: { icon: '⏱️', label: '자동으로 보내기', desc: "그 시간에 바로 보내요. 부모님 화면엔 '자동 안부'로 보여요" },
 }
 
 const ALL = [0, 1, 2, 3, 4, 5, 6]
@@ -64,11 +71,12 @@ export function RoutinesPage() {
       options: [...r.options],
       card: r.card ? { design: r.card, message: r.message ?? '', photo: r.cardPhoto, text: r.cardText } : undefined,
       targets: [...r.targetIds],
+      mode: routineModeOf(r),
     })
 
   return (
     <>
-      <TopBar title="안부 알림" desc="시간을 정해 두면 그때 나에게 알려 줘요. 안부는 앱이 대신 보내지 않고 내가 직접 보내요." />
+      <TopBar title="안부 알림" desc="시간을 정해 두고, 만들 때 고르세요. 그때 나에게 알려 주거나, 자동으로 보내요." />
       <main className="d-auto">
         <DueNudges />
         {mine.length === 0 ? (
@@ -190,6 +198,9 @@ function AlarmRow({ r, onEdit }: { r: Routine; onEdit: () => void }) {
             {r.text}
             <span className="muted"> → {r.targetIds.map((t) => nameOf(state, t)).join('·')}</span>
           </div>
+          <div className={`alarm-mode ${routineModeOf(r) === 'auto' ? 'auto' : ''}`}>
+            {MODE_INFO[routineModeOf(r)].icon} {MODE_INFO[routineModeOf(r)].label}
+          </div>
         </button>
         <input
           type="checkbox"
@@ -247,13 +258,15 @@ function AutomationWizard({ initial, onClose }: { initial: Draft; onClose: () =>
       reminder: d.action === 'reminder',
       days: d.days,
       times: d.times,
+      mode: d.mode ?? 'nudge',
     }
     const o = d.id ? run((s, c) => R.updateRoutine(s, c, d.id!, draft), '고쳤어요') : run((s, c) => R.createRoutine(s, c, draft), '안부 알림을 만들었어요')
     if (o.ok) onClose()
   }
 
   const options = [...d.options, '', ''].slice(0, 3)
-  const steps = ['언제', '무엇을', '누구에게']
+  const steps = ['언제', '무엇을', '누구 · 어떻게']
+  const mode = d.mode ?? 'nudge'
 
   return (
     <Modal
@@ -390,8 +403,22 @@ function AutomationWizard({ initial, onClose }: { initial: Draft; onClose: () =>
             <span>누구에게</span>
             <AudiencePicker s={state} value={d.targets} onChange={(targets) => set({ targets })} />
           </div>
+          <div className="field">
+            <span>어떻게 보낼까요?</span>
+            <div className="action-choices">
+              {(Object.keys(MODE_INFO) as RoutineMode[]).map((m) => (
+                <button key={m} type="button" className={`action-choice ${mode === m ? 'on' : ''}`} onClick={() => set({ mode: m })}>
+                  <span className="action-icon">{MODE_INFO[m].icon}</span>
+                  <span>
+                    <b>{MODE_INFO[m].label}</b>
+                    <span className="muted small">{MODE_INFO[m].desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="card soft wizard-summary">
-            <b>이 시간에 나에게 알려 줘요 · 보내기는 내가 직접</b>
+            <b>{mode === 'auto' ? '이 시간에 자동으로 보내요 · 보낸 뒤 나에게 알려 줘요' : '이 시간에 나에게 알려 줘요 · 보내기는 내가 직접'}</b>
             <div>
               ⏰ {describeDays(d.days) || '요일 없음'} · {d.times.map(describeTime).join(', ')}
             </div>

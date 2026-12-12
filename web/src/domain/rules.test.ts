@@ -225,6 +225,46 @@ describe('안부 알림', () => {
   })
 })
 
+describe('안부 알림 — 자동으로 보내기', () => {
+  const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m)
+  const makeAuto = () => {
+    as(MINSU)
+    return idOf(run(R.createRoutine(s, ctx, { text: '식사하셨어요?', options: ['먹었어요', '아직이요'], targetIds: [MOM], days: [1, 2, 3, 4, 5], times: ['12:30'], mode: 'auto' })))
+  }
+
+  it('만들 때 방식을 고르지 않으면 나에게 알려 주기로 만든다', () => {
+    as(MINSU)
+    const id = idOf(run(R.createRoutine(s, ctx, { text: '약?', options: ['네', '아니요'], targetIds: [MOM], days: [1], times: ['08:00'] })))
+    expect(s.routines.find((r) => r.id === id)!.mode).toBe('nudge')
+  })
+
+  it('자동이면 시간에 부모님께 바로 보내고 자동 안부라고 밝히며, 자녀에게 보냈다고 알린다', () => {
+    const id = makeAuto()
+    run(R.fireDueRoutines(s, ctx, at(18, 12, 31)))
+    const q = s.questions.find((x) => x.routineId === id)!
+    expect(q).toMatchObject({ askerId: MINSU, targetIds: [MOM], text: '식사하셨어요?', auto: true })
+    expect(s.notifications.find((n) => n.recipientId === MOM && n.target.id === q.id)!.message).toBe('민수님의 자동 안부: 식사하셨어요?')
+    expect(s.notifications[s.notifications.length - 1]).toMatchObject({ recipientId: MINSU, message: '엄마께 "식사하셨어요?" 자동으로 보냈어요' })
+    expect(s.routines.find((r) => r.id === id)!.dueAt).toBeUndefined()
+    run(R.fireDueRoutines(s, ctx, at(18, 12, 45)))
+    expect(s.questions.filter((x) => x.routineId === id)).toHaveLength(1) // 같은 회차는 한 번만
+    run(R.fireDueRoutines(s, ctx, at(20, 19)))
+    expect(s.questions.filter((x) => x.routineId === id)).toHaveLength(2) // 밀린 회차는 1번만 더
+  })
+
+  it('자녀가 직접 보낸 것은 자동이라고 표시하지 않는다', () => {
+    const id = makeAuto()
+    run(R.sendRoutineNow(s, ctx, id))
+    expect(s.questions.find((x) => x.routineId === id)!.auto).toBeUndefined()
+  })
+
+  it('고칠 때 방식을 바꿀 수 있다', () => {
+    const id = makeAuto()
+    run(R.updateRoutine(s, ctx, id, { text: '식사하셨어요?', options: ['먹었어요', '아직이요'], targetIds: [MOM], days: [1, 2, 3, 4, 5], times: ['12:30'], mode: 'nudge' }))
+    expect(s.routines.find((r) => r.id === id)!.mode).toBe('nudge')
+  })
+})
+
 describe('안부 알림 — 알림·수정', () => {
   it('답이 필요 없는 알림은 자녀가 보내면 "알겠어요" 버튼 하나로 간다', () => {
     as(MINSU)

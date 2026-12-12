@@ -199,6 +199,7 @@ export function MyQuestions({ s }: { s: FamilyState }) {
               <span className="d-qres-title">{q.text}</span>
             </h2>
             <span className="d-qres-date">
+              {q.auto && '자동 · '}
               {formatRelative(q.createdAt)}
             </span>
           </div>
@@ -250,6 +251,7 @@ export function ParentQuestionAsk({ q, s }: { q: FamilyQuestion; s: FamilyState 
   return (
     <section className="p-card p-ask">
       <div className="p-who">
+        {q.auto && '자동 안부 · '}
         {q.reminder ? `🔔 ${josa(who, '이', '가')} 알려 줘요` : q.card ? `${josa(who, '이', '가')} 카드를 보냈어요` : `${josa(who, '이', '가')} 물어봐요`}
       </div>
       {q.card && <MessageCard design={q.card} message={q.message} photo={q.cardPhoto} textStyle={q.cardText} from={who} size="lg" />}

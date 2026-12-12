@@ -20,6 +20,8 @@ import {
   type PurchaseSpec,
   type Role,
   type Routine,
+  type RoutineMode,
+  routineModeOf,
   type VendorChoice,
   REMINDER_OPTION,
   type SchedulePlan,
@@ -524,7 +526,7 @@ function cleanQuestion(s: FamilyState, askerId: string, d: QuestionDraft): { tex
   return { text, options, targets }
 }
 
-function addQuestion(s: FamilyState, ctx: Ctx, askerId: string, d: QuestionDraft, routineId?: string): Outcome {
+function addQuestion(s: FamilyState, ctx: Ctx, askerId: string, d: QuestionDraft, routineId?: string, auto?: boolean): Outcome {
   const c = cleanQuestion(s, askerId, d)
   if (typeof c === 'string') return reject(c)
   const q: FamilyQuestion = {
@@ -538,13 +540,16 @@ function addQuestion(s: FamilyState, ctx: Ctx, askerId: string, d: QuestionDraft
     cardPhoto: d.card === 'photo' ? d.cardPhoto : undefined,
     cardText: d.card ? d.cardText : undefined,
     routineId,
+    auto: auto || undefined,
     reminder: d.reminder || undefined,
     answers: {},
     createdAt: ctx.now(),
   }
   const asker = nameOf(s, askerId)
-  // 안부 알림에서 보냈어도 자녀가 직접 누른 것이라 '자동'이라고 쓰지 않는다
-  const msg = d.reminder
+  // 자녀가 직접 누른 것은 '자동'이라고 쓰지 않고, 앱이 정한 시간에 보낸 것만 '자동 안부'라고 밝힌다
+  const msg = auto
+    ? `${asker}님의 자동 안부: ${q.text}`
+    : d.reminder
     ? `${asker}님의 알림: ${q.text}`
     : d.card
       ? `${asker}님이 카드를 보냈어요: ${q.text}`
@@ -571,6 +576,8 @@ export function askQuestion(s: FamilyState, ctx: Ctx, d: QuestionDraft): Outcome
 export interface RoutineDraft extends QuestionDraft {
   days: number[]
   times: string[]
+  /** 없으면 'nudge' (자녀에게 알려 주기) */
+  mode?: RoutineMode
 }
 
 function cleanRoutine(s: FamilyState, d: RoutineDraft) {
@@ -589,6 +596,7 @@ function cleanRoutine(s: FamilyState, d: RoutineDraft) {
     cardPhoto: d.card === 'photo' ? d.cardPhoto : undefined,
     cardText: d.card ? d.cardText : undefined,
     reminder: d.reminder || undefined,
+    mode: d.mode === 'auto' ? ('auto' as const) : ('nudge' as const),
     days,
     times,
   }
@@ -607,7 +615,7 @@ export function updateRoutine(s: FamilyState, ctx: Ctx, id: string, d: RoutineDr
   if (typeof r === 'string') return reject(r)
   const c = cleanRoutine(s, d)
   if (typeof c === 'string') return reject(c)
-  return { ok: true, id, state: { ...s, routines: s.routines.map((x) => (x.id === id ? { ...x, ...c, lastFiredAt: ctx.now() } : x)) } }
+  return { ok: true, id, state: { ...s, routines: s.routines.map((x) => (x.id === id ? { ...x, ...c, lastFiredAt: ctx.now(), dueAt: c.mode === 'auto' ? undefined : x.dueAt } : x)) } }
 }
 
 function ownRoutine(s: FamilyState, id: string): Routine | string {
@@ -662,8 +670,9 @@ export function latestOccurrence(r: Routine, now: Date): Date | null {
 }
 
 /**
- * 시간이 된 안부 알림을 만든 사람(자녀)에게 알려 준다. 부모님께는 아무것도 보내지 않는다.
- * 밀린 회차는 가장 최근 1번만 알린다.
+ * 시간이 된 안부 알림을 처리한다. 밀린 회차는 가장 최근 1번만.
+ *  - nudge: 만든 사람(자녀)에게만 "여쭤볼 시간이에요"를 알린다. 부모님께는 아무것도 보내지 않는다.
+ *  - auto: 부모님께 바로 보내고(‘자동 안부’로 표시), 만든 사람에게 보냈다고 알린다.
  */
 export function fireDueRoutines(s: FamilyState, ctx: Ctx, now: Date): Outcome {
   let state = s
@@ -675,6 +684,14 @@ export function fireDueRoutines(s: FamilyState, ctx: Ctx, now: Date): Outcome {
     const since = new Date(r.lastFiredAt ?? r.createdAt)
     if (occ <= since) continue
     const who = r.targetIds.map((t) => nameOf(state, t)).join('·')
+    if (routineModeOf(r) === 'auto') {
+      const o = addQuestion(state, ctx, r.ownerId, r, r.id, true)
+      if (!o.ok) continue
+      const sent: AppNotification = { id: ctx.newId('n'), recipientId: r.ownerId, message: `${who}께 "${r.text}" 자동으로 보냈어요`, target: { kind: 'question', id: o.id! }, at: ctx.now(), read: false }
+      state = { ...o.state, routines: o.state.routines.map((x) => (x.id === r.id ? { ...x, lastFiredAt: occ.toISOString() } : x)), notifications: [...o.state.notifications, sent] }
+      fired++
+      continue
+    }
     const message = r.reminder ? `${who}께 "${r.text}" 알려 드릴 시간이에요` : `${who}께 "${r.text}" 여쭤볼 시간이에요`
     const n: AppNotification = { id: ctx.newId('n'), recipientId: r.ownerId, message, target: { kind: 'routine', id: r.id }, at: ctx.now(), read: false }
     state = {
