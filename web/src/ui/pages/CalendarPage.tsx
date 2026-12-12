@@ -7,7 +7,7 @@ import { useStore } from '../../store/store'
 import { RequestBadge, ScheduleBadge, TopBar } from '../components/common'
 import { MonthCalendar } from '../components/MonthCalendar'
 
-/** 달력: 날짜마다 일정·부탁 기한·자동화를 점으로 보여주고, 날짜를 누르면 그날 목록 */
+/** 달력: 날짜마다 일정·부탁 기한·안부 알림을 점으로 보여주고, 날짜를 누르면 그날 목록 */
 export function CalendarPage() {
   const { state } = useStore()
   const today = todayKey()

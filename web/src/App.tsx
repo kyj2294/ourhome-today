@@ -23,7 +23,7 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: '소식', icon: 'home' },
   { to: '/together', label: '할 일', icon: 'list' },
   { to: '/calendar', label: '달력', icon: 'calendar' },
-  { to: '/routines', label: '자동화', icon: 'alarm' },
+  { to: '/routines', label: '안부', icon: 'alarm' },
   { to: '/family', label: '가족', icon: 'family' },
 ]
 

@@ -7,7 +7,7 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 
 /**
  * 한 달 달력 (자녀 달력 탭, 부모님 단톡방 위 펼침 달력이 함께 쓴다)
- * - 날짜마다 일정·부탁 기한·자동화를 점으로 표시
+ * - 날짜마다 일정·부탁 기한·안부 알림을 점으로 표시
  * - simple: 부모님용 — 일정 점만, 크게, 범례 단순
  */
 export function MonthCalendar({
@@ -88,7 +88,7 @@ export function MonthCalendar({
         </span>
         {!simple && (
           <span>
-            <i className="dot-routine" /> 자동화
+            <i className="dot-routine" /> 안부 알림
           </span>
         )}
       </div>

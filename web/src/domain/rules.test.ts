@@ -159,7 +159,7 @@ describe('안부 질문', () => {
   })
 })
 
-describe('자동 안부', () => {
+describe('안부 알림', () => {
   const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m)
   const make = () => {
     as(MINSU)
@@ -174,25 +174,46 @@ describe('자동 안부', () => {
     expect(R.latestOccurrence(r, at(22, 10))).toEqual(at(20, 18)) // 일요일 → 금 18:00
   })
 
-  it('시간이 되면 한 번만 보내고, 밀린 회차는 가장 최근 1번만 보낸다', () => {
+  it('시간이 되면 부모님께 보내지 않고 만든 자녀에게만 알린다 (밀린 회차는 1번만)', () => {
     const id = make() // 18일(수) 09:00에 만듦
     const fire = (d: Date) => run(R.fireDueRoutines(s, ctx, d))
+    const nudges = () => s.notifications.filter((n) => n.target.kind === 'routine' && n.target.id === id)
     fire(at(18, 12, 0))
-    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(0) // 아직 시간 전
+    expect(nudges()).toHaveLength(0) // 아직 시간 전
     fire(at(18, 12, 31))
-    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(1)
+    expect(nudges()).toHaveLength(1)
+    expect(nudges()[0]).toMatchObject({ recipientId: MINSU, message: '엄마께 "식사하셨어요?" 여쭤볼 시간이에요' })
+    expect(s.routines.find((r) => r.id === id)!.dueAt).toBe(at(18, 12, 30).toISOString())
     fire(at(18, 12, 45))
-    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(1) // 같은 회차는 다시 안 보냄
+    expect(nudges()).toHaveLength(1) // 같은 회차는 다시 안 알림
     fire(at(20, 19, 0)) // 이틀 동안 안 열다가 금요일 저녁에 열면
-    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(2) // 1번만 더
+    expect(nudges()).toHaveLength(2) // 1번만 더
+    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(0) // 부모님께는 아무것도 안 감
+  })
+
+  it('자녀가 지금 보내기를 눌러야 부모님께 가고, 알림은 지워진다', () => {
+    const id = make()
+    run(R.fireDueRoutines(s, ctx, at(18, 12, 31)))
+    run(R.sendRoutineNow(s, ctx, id))
     const q = s.questions.find((x) => x.routineId === id)!
     expect(q).toMatchObject({ askerId: MINSU, targetIds: [MOM], text: '식사하셨어요?' })
+    expect(s.notifications[s.notifications.length - 1].message).toBe('민수님이 물어봐요: 식사하셨어요?')
+    expect(s.routines.find((r) => r.id === id)!.dueAt).toBeUndefined()
+  })
+
+  it('이미 연락했으면 보내지 않고 넘길 수 있다', () => {
+    const id = make()
+    run(R.fireDueRoutines(s, ctx, at(18, 12, 31)))
+    run(R.dismissRoutineDue(s, id))
+    expect(s.routines.find((r) => r.id === id)!.dueAt).toBeUndefined()
+    expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(0)
   })
 
   it('꺼 두면 보내지 않고, 다시 켜도 밀린 회차는 보내지 않는다', () => {
     const id = make()
     run(R.setRoutineEnabled(s, ctx, id, false))
     run(R.fireDueRoutines(s, ctx, at(18, 13)))
+    expect(s.routines.find((r) => r.id === id)!.dueAt).toBeUndefined()
     expect(s.questions.filter((q) => q.routineId === id)).toHaveLength(0)
   })
 
@@ -204,11 +225,13 @@ describe('자동 안부', () => {
   })
 })
 
-describe('자동화 — 알림·수정', () => {
-  it('답이 필요 없는 알림은 "알겠어요" 버튼 하나로 보낸다', () => {
+describe('안부 알림 — 알림·수정', () => {
+  it('답이 필요 없는 알림은 자녀가 보내면 "알겠어요" 버튼 하나로 간다', () => {
     as(MINSU)
     const id = idOf(run(R.createRoutine(s, ctx, { text: '💧 물 드실 시간이에요', options: [], reminder: true, targetIds: [MOM], days: [0, 1, 2, 3, 4, 5, 6], times: ['15:00'] })))
     run(R.fireDueRoutines(s, ctx, new Date(2026, 10, 18, 15, 1)))
+    expect(s.notifications[s.notifications.length - 1].message).toBe('엄마께 "💧 물 드실 시간이에요" 알려 드릴 시간이에요')
+    run(R.sendRoutineNow(s, ctx, id))
     const q = s.questions.find((x) => x.routineId === id)!
     expect(q).toMatchObject({ reminder: true, options: ['알겠어요 👍'] })
     expect(s.notifications[s.notifications.length - 1].message).toBe('민수님의 알림: 💧 물 드실 시간이에요')
@@ -272,5 +295,29 @@ describe('구성원', () => {
     expect(s.members).toHaveLength(5)
     expect(s.members[4].role).toBe('parent')
     expect(R.addMember(s, ctx, '할머니', '', 'parent').ok).toBe(false)
+  })
+})
+
+describe('판매처 비교 · 가족 집사', () => {
+  it('담당자가 판매처를 고르면 주문 상태가 되고 판매처가 기록된다', () => {
+    as(JIEUN)
+    const id = idOf(run(R.createRequest(s, ctx, { title: '정수기 필터', detail: '', audienceIds: [MINSU], purchase: { spec: '', quantity: 1 } })))
+    as(MINSU)
+    expect(R.orderFromVendor(s, ctx, id, { name: '생활마트 (예시)', price: 30000, delivery: '내일 도착' }).ok).toBe(false) // 맡기 전
+    run(R.claimRequest(s, ctx, id))
+    run(R.orderFromVendor(s, ctx, id, { name: '생활마트 (예시)', price: 30000, delivery: '내일 도착' }))
+    const r = s.requests.find((x) => x.id === id)!
+    expect(r).toMatchObject({ status: 'IN_PROGRESS', vendor: { name: '생활마트 (예시)', price: 30000 } })
+    expect(r.history[r.history.length - 1].message).toBe('주문했어요 · 생활마트 (예시) 30,000원')
+  })
+
+  it('가족 집사는 자녀만 켜고, 돈 내는 사람은 자녀만 된다', () => {
+    as(MOM)
+    expect(R.startButler(s, ctx, [MOM]).ok).toBe(false)
+    as(MINSU)
+    run(R.startButler(s, ctx, [JIEUN, MOM]))
+    expect(s.plan).toMatchObject({ kind: 'butler', payerIds: [MINSU, JIEUN] })
+    run(R.stopButler(s))
+    expect(s.plan).toBeUndefined()
   })
 })

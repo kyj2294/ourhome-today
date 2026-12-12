@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ROLE_LABEL, type Member, type Role } from '../../domain/models'
+import { BUTLER_PRICE, ROLE_LABEL, type FamilyState, type Member, type Role, nameOf } from '../../domain/models'
 import * as R from '../../domain/rules'
 import { useStore } from '../../store/store'
 import { CallButton } from '../components/call'
@@ -54,6 +54,9 @@ export function FamilyPage() {
           <Icon name="plus" size={18} /> 가족 추가
         </button>
 
+        <h3 className="section">요금제</h3>
+        <ButlerPlan s={state} />
+
         <h3 className="section">부모님께 알려 드리기</h3>
         <div className="card soft guide">
           <p className="muted">부모님 화면은 글씨가 크고 버튼이 몇 개 없어요. 옆에서 한 번만 같이 눌러 보세요.</p>
@@ -90,6 +93,8 @@ export function FamilyPage() {
           <li>통화 내용을 녹음하지 않아요. 정한 것만 직접 남겨요.</li>
           <li>자녀를 담당자로 자동 지정하지 않아요. 맡는 건 각자 선택이에요.</li>
           <li>가족 소식 사이에 쇼핑 광고를 끼워 넣지 않아요.</li>
+          <li>안부를 앱이 대신 보내지 않아요. 시간이 되면 자녀에게만 알려 줘요.</li>
+          <li>부모님 기능은 요금제와 상관없이 계속 무료예요.</li>
         </ul>
 
         <h3 className="section">계정</h3>
@@ -178,5 +183,81 @@ function PhoneDialog({ member, onClose }: { member: Member; onClose: () => void 
     >
       <input className="input" type="tel" placeholder="010-0000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
     </Modal>
+  )
+}
+
+/**
+ * 가족 집사 (구독): 부모님은 계속 무료, 가족 일을 챙기는 자녀가 월 요금을 낸다(형제 나눠 내기).
+ * 시제품이라 결제는 하지 않고 체험만 켜고 끈다.
+ */
+function ButlerPlan({ s }: { s: FamilyState }) {
+  const { run } = useStore()
+  const children = s.members.filter((m) => m.role === 'child')
+  const [payers, setPayers] = useState<string[]>(() => children.map((m) => m.id))
+  const share = (n: number) => Math.ceil(BUTLER_PRICE / Math.max(1, n) / 10) * 10
+  const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
+  const extras = ['형제 담당 나누기 · 병원 동행 기록', '가족 사진 무제한 보관 · 연말 앨범', '생활비 정산 · 선물 나눠 내기']
+
+  if (s.plan) {
+    const n = s.plan.payerIds.length
+    return (
+      <div className="card plan-card on">
+        <div className="row gap8 between">
+          <b>가족 집사 체험 중</b>
+          <span className="vendor-tag low">결제 없음 · 시제품</span>
+        </div>
+        <p>
+          월 {won(BUTLER_PRICE)} · {s.plan.payerIds.map((id) => nameOf(s, id)).join('·')} {n > 1 ? `나눠 내기, 한 사람 ${won(share(n))}` : '혼자 내기'}
+        </p>
+        <ul className="plan-list">
+          {extras.map((x) => (
+            <li key={x}>{x} (예정)</li>
+          ))}
+        </ul>
+        <button className="btn btn-text" onClick={() => run((st) => R.stopButler(st), '체험을 껐어요')}>
+          체험 끄기
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="plan-grid">
+      <div className="card soft plan-card">
+        <b>기본 · 무료</b>
+        <p className="muted small">부모님과 가족 모두</p>
+        <ul className="plan-list">
+          <li>가족방 · 버튼 응답 · 마음 카드</li>
+          <li>부탁 · 판매처 비교 · 가족 달력</li>
+          <li>안부 알림 · 가족 사진첩</li>
+        </ul>
+      </div>
+      <div className="card plan-card accent-line">
+        <b>가족 집사 · 월 {won(BUTLER_PRICE)}</b>
+        <p className="muted small">가족 일을 챙기는 자녀가 선택</p>
+        <ul className="plan-list">
+          {extras.map((x) => (
+            <li key={x}>{x} (예정)</li>
+          ))}
+        </ul>
+        <div className="chips">
+          {children.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`chip ${payers.includes(m.id) ? 'chip-on' : ''}`}
+              onClick={() => setPayers(payers.includes(m.id) ? payers.filter((x) => x !== m.id) : [...payers, m.id])}
+            >
+              {m.name}
+            </button>
+          ))}
+        </div>
+        <p className="small">{payers.length > 1 ? `${payers.length}명이 나눠 내면 한 사람 ${won(share(payers.length))}` : `혼자 내면 ${won(BUTLER_PRICE)}`}</p>
+        <button className="btn btn-primary" onClick={() => run((st, c) => R.startButler(st, c, payers), '가족 집사 체험을 켰어요')}>
+          가족 집사 체험하기 (결제 없음)
+        </button>
+      </div>
+      <p className="hint">부모님 화면에는 요금 안내가 보이지 않아요. 광고는 요금제와 상관없이 0개예요.</p>
+    </div>
   )
 }

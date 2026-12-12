@@ -7,6 +7,7 @@ import { useStore } from '../../store/store'
 import { Avatar, PhotoStrip, ProfileMenu, RequestCard, ScheduleCard } from '../components/common'
 import { Icon, Logo } from '../components/icons'
 import { AskParentsCard, MyQuestions } from '../components/questions'
+import { DueNudges } from './RoutinesPage'
 
 /** 자녀 화면 머리말: 로고 · 우리집 오늘, · 알림 · 프로필 */
 export function HomeHeader() {
@@ -44,6 +45,7 @@ export function FeedPage() {
     <>
       <HomeHeader />
       <main className="d-feed">
+        <DueNudges />
         <AskParentsCard />
         <MyQuestions s={state} />
         {posts.map((p) => (

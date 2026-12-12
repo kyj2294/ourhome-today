@@ -8,8 +8,9 @@ import { Icon, type IconName, iconForText } from '../components/icons'
 import { cardFields, cardValueOf, defaultTargets } from '../components/questions'
 
 /*
- * 자동화 (자녀 화면 탭) — 핸드폰 알람처럼
- * 자녀가 "언제 · 무엇을 · 누구에게"를 정해 두면, 그 시간에 부모님 화면에 질문·카드·알림이 뜬다.
+ * 안부 알림 (자녀 화면 탭) — 핸드폰 알람처럼
+ * 자녀가 "언제 · 무엇을 · 누구에게"를 정해 두면, 그 시간에 자녀에게 "여쭤볼 시간이에요"를 알려 준다.
+ * 앱이 부모님께 대신 보내지 않는다. 안부는 사람이 보내고, 앱은 잊지 않게 돕는다.
  */
 
 type Action = 'question' | 'card' | 'reminder'
@@ -67,16 +68,17 @@ export function RoutinesPage() {
 
   return (
     <>
-      <TopBar title="자동화" desc="알람처럼 시간을 정해 두면 그때마다 부모님 화면에 질문·카드·알림이 떠요. 부모님은 버튼 하나로 답해요." />
+      <TopBar title="안부 알림" desc="시간을 정해 두면 그때 나에게 알려 줘요. 안부는 앱이 대신 보내지 않고 내가 직접 보내요." />
       <main className="d-auto">
+        <DueNudges />
         {mine.length === 0 ? (
           <section className="d-box d-auto-empty">
             <span className="tile56">
               <Icon name="alarm" size={28} stroke="var(--accent)" width={2.2} />
             </span>
-            <p>아직 만든 자동화가 없어요</p>
+            <p>아직 만든 안부 알림이 없어요</p>
             <button type="button" className="d-big-btn dark wide" onClick={() => startNew()}>
-              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 자동화 만들기
+              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 안부 알림 만들기
             </button>
           </section>
         ) : (
@@ -85,7 +87,7 @@ export function RoutinesPage() {
               <AlarmRow key={r.id} r={r} onEdit={() => edit(r)} />
             ))}
             <button type="button" className="d-big-btn dark wide" onClick={() => startNew()}>
-              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 자동화 만들기
+              <Icon name="plus" size={20} stroke="var(--accent)" width={3} />새 안부 알림 만들기
             </button>
           </section>
         )}
@@ -111,7 +113,7 @@ export function RoutinesPage() {
 
         {others.length > 0 && (
           <section className="d-auto-sec">
-            <h2 className="d-h2">다른 가족이 만든 자동화</h2>
+            <h2 className="d-h2">다른 가족이 만든 안부 알림</h2>
             {others.map((r) => (
               <article key={r.id} className="d-box d-other-auto">
                 <div className="d-other-main">
@@ -133,6 +135,37 @@ export function RoutinesPage() {
       </main>
       {draft && <AutomationWizard initial={draft} onClose={() => setDraft(null)} />}
     </>
+  )
+}
+
+/** 시간이 되어 알려 준 안부: 내가 직접 보내거나, 이미 연락했으면 넘긴다 */
+export function DueNudges() {
+  const { state, run } = useStore()
+  const due = state.routines.filter((r) => r.ownerId === state.currentUserId && r.enabled && r.dueAt)
+  if (due.length === 0) return null
+  return (
+    <section className="d-box d-due">
+      <h2 className="d-box-title">
+        <Icon name="alarm" size={20} stroke="var(--accent)" width={2.2} />
+        여쭤볼 시간이에요
+      </h2>
+      {due.map((r) => (
+        <div key={r.id} className="d-due-row">
+          <div className="d-due-what">
+            <b>{r.targetIds.map((t) => nameOf(state, t)).join('·')}께</b> {r.text}
+            <span className="muted small"> · {describeTime(new Date(r.dueAt!).toTimeString().slice(0, 5))}</span>
+          </div>
+          <div className="row gap8">
+            <button className="btn btn-primary" onClick={() => run((s, c) => R.sendRoutineNow(s, c, r.id), '보냈어요')}>
+              지금 보내기
+            </button>
+            <button className="btn btn-text" onClick={() => run((s) => R.dismissRoutineDue(s, r.id), '이번엔 넘겼어요')}>
+              이미 연락했어요
+            </button>
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -170,10 +203,10 @@ function AlarmRow({ r, onEdit }: { r: Routine; onEdit: () => void }) {
         <button className="btn btn-text" onClick={onEdit}>
           고치기
         </button>
-        <button className="btn btn-text" onClick={() => run((s, c) => R.sendRoutineNow(s, c, r.id), '지금 한 번 보냈어요')}>
-          지금 보내 보기
+        <button className="btn btn-text" onClick={() => run((s, c) => R.sendRoutineNow(s, c, r.id), '보냈어요')}>
+          지금 보내기
         </button>
-        <button className="btn btn-text danger" onClick={() => confirm('이 자동화를 지울까요?') && run((s) => R.deleteRoutine(s, r.id), '지웠어요')}>
+        <button className="btn btn-text danger" onClick={() => confirm('이 안부 알림을 지울까요?') && run((s) => R.deleteRoutine(s, r.id), '지웠어요')}>
           지우기
         </button>
       </div>
@@ -215,7 +248,7 @@ function AutomationWizard({ initial, onClose }: { initial: Draft; onClose: () =>
       days: d.days,
       times: d.times,
     }
-    const o = d.id ? run((s, c) => R.updateRoutine(s, c, d.id!, draft), '고쳤어요') : run((s, c) => R.createRoutine(s, c, draft), '자동화를 만들었어요')
+    const o = d.id ? run((s, c) => R.updateRoutine(s, c, d.id!, draft), '고쳤어요') : run((s, c) => R.createRoutine(s, c, draft), '안부 알림을 만들었어요')
     if (o.ok) onClose()
   }
 
@@ -224,7 +257,7 @@ function AutomationWizard({ initial, onClose }: { initial: Draft; onClose: () =>
 
   return (
     <Modal
-      title={d.id ? '자동화 고치기' : '새 자동화'}
+      title={d.id ? '안부 알림 고치기' : '새 안부 알림'}
       onClose={onClose}
       footer={
         <>
@@ -358,7 +391,7 @@ function AutomationWizard({ initial, onClose }: { initial: Draft; onClose: () =>
             <AudiencePicker s={state} value={d.targets} onChange={(targets) => set({ targets })} />
           </div>
           <div className="card soft wizard-summary">
-            <b>이렇게 보내요</b>
+            <b>이 시간에 나에게 알려 줘요 · 보내기는 내가 직접</b>
             <div>
               ⏰ {describeDays(d.days) || '요일 없음'} · {d.times.map(describeTime).join(', ')}
             </div>

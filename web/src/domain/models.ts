@@ -76,11 +76,20 @@ export interface FamilyRequest {
   /** 부탁을 공유한 가족 (요청자 제외) */
   audienceIds: string[]
   purchase?: PurchaseSpec
+  /** 구매 부탁에서 담당자가 고른 판매처 (시제품: 예시 판매처) */
+  vendor?: VendorChoice
   assigneeId?: string
   status: RequestStatus
   seenBy: string[]
   history: HistoryEntry[]
   createdAt: string
+}
+
+/** 판매처 비교에서 고른 곳. 구매가 성사되면 제휴 판매처가 우리집 오늘에 수수료를 낸다. */
+export interface VendorChoice {
+  name: string
+  price: number
+  delivery: string
 }
 
 export type Availability = 'AVAILABLE' | 'RESCHEDULE' | 'UNAVAILABLE'
@@ -195,8 +204,9 @@ export interface FamilyQuestion {
 }
 
 /**
- * 자동 안부 — 알람처럼 정한 요일·시간에 질문을 보낸다.
- * 서버가 없는 프로토타입에서는 앱이 열려 있거나 다음에 열릴 때 보낸다(밀린 건 가장 최근 1번만).
+ * 안부 알림 — 정한 요일·시간이 되면 만든 사람(자녀)에게 "여쭤볼 시간이에요"를 알려 준다.
+ * 앱이 부모님께 대신 보내지 않는다. 안부는 자녀가 '지금 보내기'를 눌러 직접 보낸다.
+ * 서버가 없는 프로토타입에서는 앱이 열려 있거나 다음에 열릴 때 확인한다(밀린 건 가장 최근 1번만).
  */
 export interface Routine {
   id: string
@@ -214,8 +224,10 @@ export interface Routine {
   /** 'HH:mm' 여러 개 */
   times: string[]
   enabled: boolean
-  /** 마지막으로 보낸 회차의 예정 시각 (ISO) */
+  /** 마지막으로 알려 준 회차의 예정 시각 (ISO) */
   lastFiredAt?: string
+  /** 알려 줬지만 아직 보내지 않은 회차 (보내거나 넘기면 지운다) */
+  dueAt?: string
   createdAt: string
 }
 
@@ -263,6 +275,7 @@ export type NotificationTarget =
   | { kind: 'question'; id: string }
   | { kind: 'request'; id: string }
   | { kind: 'schedule'; id: string }
+  | { kind: 'routine'; id: string }
 
 export interface AppNotification {
   id: string
@@ -287,7 +300,18 @@ export interface FamilyState {
   notifications: AppNotification[]
   questions: FamilyQuestion[]
   routines: Routine[]
+  /** 가족 집사 구독 (시제품: 결제 없이 체험만) */
+  plan?: FamilyPlan
 }
+
+/** 가족 집사: 부모님 기능은 그대로 무료, 가족 일을 챙기는 자녀가 월 요금을 낸다(형제 나눠 내기) */
+export interface FamilyPlan {
+  kind: 'butler'
+  since: string
+  payerIds: string[]
+}
+
+export const BUTLER_PRICE = 3900
 
 // ---------------------------------------------------------------------------
 // 조회 헬퍼

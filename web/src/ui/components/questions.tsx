@@ -46,7 +46,7 @@ export function defaultTargets(s: FamilyState): string[] {
   return parents.length ? parents : s.members.filter((m) => m.id !== s.currentUserId).map((m) => m.id)
 }
 
-/** 질문·카드·자동 안부가 함께 쓰는 입력 칸 (디자인 시안 '물어보기') */
+/** 질문·카드·안부 알림이 함께 쓰는 입력 칸 (디자인 시안 '물어보기') */
 export function QuestionFields({ form, setForm, cardMode = false }: { form: QuestionForm; setForm: (f: QuestionForm) => void; cardMode?: boolean }) {
   const { state } = useStore()
   const options = [...form.options, '', ''].slice(0, 3)
@@ -100,7 +100,7 @@ const PRESET_ICON: Record<string, IconName> = { '💊': 'pill', '🍚': 'bowl', 
 
 /**
  * 엄마·아빠께 물어보기 (자녀 화면 맨 위)
- * "약 드셨어요?" 같은 질문, 마음 카드, 자동화(알람)로 들어가는 입구.
+ * "약 드셨어요?" 같은 질문, 마음 카드, 안부 알림으로 들어가는 입구.
  */
 export function AskParentsCard() {
   const { state } = useStore()
@@ -140,7 +140,7 @@ export function AskParentsCard() {
         </button>
         <button type="button" className="d-big-btn dark" onClick={() => navigate('/routines')}>
           <Icon name="alarm" size={20} stroke="#FFFFFF" width={2.2} />
-          자동화
+          안부 알림
         </button>
       </div>
       {draft && <AskDialog initial={draft.form} cardMode={draft.cardMode} onClose={() => setDraft(null)} />}
@@ -199,7 +199,6 @@ export function MyQuestions({ s }: { s: FamilyState }) {
               <span className="d-qres-title">{q.text}</span>
             </h2>
             <span className="d-qres-date">
-              {q.routineId && '자동 · '}
               {formatRelative(q.createdAt)}
             </span>
           </div>

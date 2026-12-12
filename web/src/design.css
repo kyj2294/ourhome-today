@@ -398,3 +398,24 @@ legend.d-label { margin-bottom: 8px; }
 .d-react-shade { position: fixed; inset: 0; z-index: 4; }
 .d-react-pop { top: auto; bottom: 44px; left: auto; right: -50px; }
 .react-pop button.on { background: #FFF1F0; }
+
+/* 안부 알림: 여쭤볼 시간이 된 안부 (자녀가 직접 보낸다) */
+.d-due { border: 2px solid var(--accent); }
+.d-due-row { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.d-due-row + .d-due-row { border-top: 1px solid #EEE; padding-top: 12px; }
+.d-due-what { font-size: 16px; line-height: 1.45; }
+
+/* 판매처 비교 (자녀 화면) */
+.vendor-box { display: flex; flex-direction: column; gap: 10px; }
+.vendor-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #ECECEC; }
+.vendor-row.picked { border-top: 0; }
+.vendor-right { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.vendor-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #EFEFEF; color: #555; margin-left: 2px; }
+.vendor-tag.low { background: var(--accent); color: #1A1A1A; }
+.btn-small { padding: 6px 10px; font-size: 13px; min-height: 0; }
+
+/* 요금제 (가족 집사) */
+.plan-grid { display: flex; flex-direction: column; gap: 10px; }
+.plan-card { display: flex; flex-direction: column; gap: 8px; }
+.plan-card.accent-line, .plan-card.on { border: 2px solid var(--accent); }
+.plan-list { margin: 0; padding-left: 18px; line-height: 1.6; }

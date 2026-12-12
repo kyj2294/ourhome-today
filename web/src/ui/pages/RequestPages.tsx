@@ -12,6 +12,7 @@ import {
   requestOf,
 } from '../../domain/models'
 import * as R from '../../domain/rules'
+import { commissionOf, vendorOptions } from '../../domain/vendors'
 import { useStore } from '../../store/store'
 import { AudiencePicker, Avatar, Empty, Modal, RequestBadge, SourcePostPreview, TopBar } from '../components/common'
 import { Icon } from '../components/icons'
@@ -194,16 +195,9 @@ export function RequestDetailPage() {
         </div>
         {source && <SourcePostPreview post={source} s={state} />}
 
-        <RequestActions r={r} s={state} onRelease={() => setReleasing(true)} />
+        {r.purchase && memberOf(state, state.currentUserId)?.role === 'child' && <VendorCompare r={r} s={state} />}
 
-        {r.purchase && isRequestActive(r) && (
-          <div className="card soft">
-            <b>판매처 찾아보기 · 준비 중</b>
-            <p className="muted">
-              다음 단계에서 규격에 맞는 판매처 링크(제휴 표시)를 고를 수 있게 할 예정이에요. 지금은 평소 쓰는 쇼핑몰에서 주문하고 '주문했어요'만 눌러 주세요.
-            </p>
-          </div>
-        )}
+        <RequestActions r={r} s={state} onRelease={() => setReleasing(true)} />
 
         <h3 className="section">처리 기록</h3>
         <ul className="timeline">
@@ -222,6 +216,63 @@ export function RequestDetailPage() {
       {releasing && <ReleaseDialog id={r.id} onClose={() => setReleasing(false)} />}
       {editing && <EditDialog r={r} onClose={() => setEditing(false)} />}
     </>
+  )
+}
+
+/**
+ * 판매처 비교 (자녀 화면에만). 부모님 화면에는 상품·가격을 보여 주지 않는다.
+ * 시제품이라 예시 판매처·가격이며 실제 결제는 하지 않는다.
+ * 실제 서비스에서는 제휴 판매처에서 구매가 성사되면 판매처가 수수료를 낸다(가족 부담 없음).
+ */
+function VendorCompare({ r, s }: { r: FamilyRequest; s: FamilyState }) {
+  const { run } = useStore()
+  const me = s.currentUserId
+  const options = vendorOptions(r)
+  const cheapest = Math.min(...options.map((o) => o.price))
+  const canOrder = r.status === 'CLAIMED' && r.assigneeId === me
+
+  if (r.vendor) {
+    return (
+      <div className="card soft vendor-box">
+        <b>주문한 곳</b>
+        <div className="vendor-row picked">
+          <span>
+            <b>{r.vendor.name}</b> <span className="vendor-tag">제휴</span>
+            <span className="muted small"> · {r.vendor.delivery}</span>
+          </span>
+          <b>{r.vendor.price.toLocaleString('ko-KR')}원</b>
+        </div>
+        <p className="muted small">판매처가 우리집 오늘에 내는 수수료(예시 3%): {commissionOf(r.vendor.price).toLocaleString('ko-KR')}원 · 가족 추가 부담 없음</p>
+      </div>
+    )
+  }
+  if (!isRequestActive(r) || r.status === 'IN_PROGRESS') return null
+
+  return (
+    <div className="card soft vendor-box">
+      <b>판매처 비교 · {r.purchase?.spec || r.title} {r.purchase?.quantity ?? 1}개</b>
+      {options.map((o) => (
+        <div key={o.name} className="vendor-row">
+          <span>
+            <b>{o.name}</b> <span className="vendor-tag">제휴</span>
+            {o.price === cheapest && <span className="vendor-tag low">가장 저렴</span>}
+            <span className="muted small"> · {o.delivery}</span>
+          </span>
+          <span className="vendor-right">
+            <b>{o.price.toLocaleString('ko-KR')}원</b>
+            {canOrder && (
+              <button className="btn btn-primary btn-small" onClick={() => run((st, c) => R.orderFromVendor(st, c, r.id, o), `${o.name}에서 주문했어요`)}>
+                이걸로 주문
+              </button>
+            )}
+          </span>
+        </div>
+      ))}
+      <p className="muted small">
+        {canOrder ? '고르면 부탁한 가족에게 주문했다고 알려 드려요.' : "'제가 챙길게요'로 맡으면 여기서 골라 주문할 수 있어요."} 예시 판매처·가격이에요(시제품). 구매가 성사되면
+        판매처가 수수료를 내고 가족 추가 부담은 없어요. 부모님 화면에는 상품이 보이지 않아요.
+      </p>
+    </div>
   )
 }
 
@@ -270,7 +321,7 @@ function RequestActions({ r, s, onRelease }: { r: FamilyRequest; s: FamilyState;
       main = isAssignee ? (
         <>
           <button className="btn btn-primary" onClick={() => run((st, c) => R.markInProgress(st, c, r.id))}>
-            {r.purchase ? '주문했어요' : '진행 중이에요'}
+            {r.purchase ? '다른 곳에서 주문했어요' : '진행 중이에요'}
           </button>
           {!r.purchase && (
             <button className="btn btn-outline" onClick={() => run((st, c) => R.markDone(st, c, r.id), '완료했어요')}>

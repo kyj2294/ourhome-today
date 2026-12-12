@@ -20,6 +20,7 @@ import {
   type PurchaseSpec,
   type Role,
   type Routine,
+  type VendorChoice,
   REMINDER_OPTION,
   type SchedulePlan,
   isRequestActive,
@@ -297,6 +298,26 @@ export function markInProgress(s: FamilyState, ctx: Ctx, id: string): Outcome {
   )
 }
 
+/** 판매처 비교에서 한 곳을 골라 주문 (담당자). 구매가 성사되면 제휴 판매처가 수수료를 낸다. */
+export function orderFromVendor(s: FamilyState, ctx: Ctx, id: string, vendor: VendorChoice): Outcome {
+  const r = requestOf(s, id)
+  if (!r) return reject('부탁을 찾을 수 없어요.')
+  if (!r.purchase) return reject('구매 부탁에서만 판매처를 고를 수 있어요.')
+  const o = markInProgress(s, ctx, id)
+  if (!o.ok) return o
+  const label = `주문했어요 · ${vendor.name} ${vendor.price.toLocaleString('ko-KR')}원`
+  return {
+    ok: true,
+    id,
+    state: {
+      ...o.state,
+      requests: o.state.requests.map((x) =>
+        x.id === id ? { ...x, vendor, history: x.history.map((h, i) => (i === x.history.length - 1 ? { ...h, message: label } : h)) } : x,
+      ),
+    },
+  }
+}
+
 export function markDone(s: FamilyState, ctx: Ctx, id: string): Outcome {
   const me = s.currentUserId
   const r = requestOf(s, id)
@@ -522,13 +543,12 @@ function addQuestion(s: FamilyState, ctx: Ctx, askerId: string, d: QuestionDraft
     createdAt: ctx.now(),
   }
   const asker = nameOf(s, askerId)
+  // 안부 알림에서 보냈어도 자녀가 직접 누른 것이라 '자동'이라고 쓰지 않는다
   const msg = d.reminder
     ? `${asker}님의 알림: ${q.text}`
-    : routineId
-      ? `${asker}님의 자동 안부: ${q.text}`
-      : d.card
-        ? `${asker}님이 카드를 보냈어요: ${q.text}`
-        : `${asker}님이 물어봐요: ${q.text}`
+    : d.card
+      ? `${asker}님이 카드를 보냈어요: ${q.text}`
+      : `${asker}님이 물어봐요: ${q.text}`
   return {
     ok: true,
     id: q.id,
@@ -545,7 +565,7 @@ export function askQuestion(s: FamilyState, ctx: Ctx, d: QuestionDraft): Outcome
 }
 
 // ---------------------------------------------------------------------------
-// 자동 안부 (반복 질문)
+// 안부 알림 (정한 시간에 자녀에게 알려 주고, 보내기는 자녀가 직접)
 // ---------------------------------------------------------------------------
 
 export interface RoutineDraft extends QuestionDraft {
@@ -610,11 +630,20 @@ export function deleteRoutine(s: FamilyState, id: string): Outcome {
   return { ok: true, state: { ...s, routines: s.routines.filter((x) => x.id !== id) } }
 }
 
-/** 지금 한 번 보내 보기 */
+/** 자녀가 직접 보내기. 알려 준 회차가 있으면 함께 지운다. */
 export function sendRoutineNow(s: FamilyState, ctx: Ctx, id: string): Outcome {
   const r = ownRoutine(s, id)
   if (typeof r === 'string') return reject(r)
-  return addQuestion(s, ctx, r.ownerId, r, r.id)
+  const o = addQuestion(s, ctx, r.ownerId, r, r.id)
+  if (!o.ok) return o
+  return { ...o, state: { ...o.state, routines: o.state.routines.map((x) => (x.id === id ? { ...x, dueAt: undefined } : x)) } }
+}
+
+/** 전화로 이미 여쭤봤을 때처럼, 보내지 않고 이번 회차를 넘긴다 */
+export function dismissRoutineDue(s: FamilyState, id: string): Outcome {
+  const r = ownRoutine(s, id)
+  if (typeof r === 'string') return reject(r)
+  return { ok: true, state: { ...s, routines: s.routines.map((x) => (x.id === id ? { ...x, dueAt: undefined } : x)) } }
 }
 
 /** now 이전(같은 시각 포함)의 가장 최근 예정 회차 */
@@ -632,7 +661,10 @@ export function latestOccurrence(r: Routine, now: Date): Date | null {
   return null
 }
 
-/** 시간이 된 자동 안부를 보낸다. 밀린 회차는 가장 최근 1번만 보낸다. */
+/**
+ * 시간이 된 안부 알림을 만든 사람(자녀)에게 알려 준다. 부모님께는 아무것도 보내지 않는다.
+ * 밀린 회차는 가장 최근 1번만 알린다.
+ */
 export function fireDueRoutines(s: FamilyState, ctx: Ctx, now: Date): Outcome {
   let state = s
   let fired = 0
@@ -642,9 +674,14 @@ export function fireDueRoutines(s: FamilyState, ctx: Ctx, now: Date): Outcome {
     if (!occ) continue
     const since = new Date(r.lastFiredAt ?? r.createdAt)
     if (occ <= since) continue
-    const o = addQuestion(state, ctx, r.ownerId, r, r.id)
-    if (!o.ok) continue
-    state = { ...o.state, routines: o.state.routines.map((x) => (x.id === r.id ? { ...x, lastFiredAt: occ.toISOString() } : x)) }
+    const who = r.targetIds.map((t) => nameOf(state, t)).join('·')
+    const message = r.reminder ? `${who}께 "${r.text}" 알려 드릴 시간이에요` : `${who}께 "${r.text}" 여쭤볼 시간이에요`
+    const n: AppNotification = { id: ctx.newId('n'), recipientId: r.ownerId, message, target: { kind: 'routine', id: r.id }, at: ctx.now(), read: false }
+    state = {
+      ...state,
+      routines: state.routines.map((x) => (x.id === r.id ? { ...x, lastFiredAt: occ.toISOString(), dueAt: occ.toISOString() } : x)),
+      notifications: [...state.notifications, n],
+    }
     fired++
   }
   return { ok: true, state: fired ? state : s, id: String(fired) }
@@ -697,4 +734,22 @@ export function markMyNotificationsRead(s: FamilyState): Outcome {
     ok: true,
     state: { ...s, notifications: s.notifications.map((n) => (n.recipientId === s.currentUserId ? { ...n, read: true } : n)) },
   }
+}
+
+// ---------------------------------------------------------------------------
+// 가족 집사 (구독) — 시제품이라 결제 없이 체험만 켜고 끈다
+// ---------------------------------------------------------------------------
+
+export function startButler(s: FamilyState, ctx: Ctx, payerIds: string[]): Outcome {
+  const me = s.members.find((m) => m.id === s.currentUserId)
+  if (me?.role !== 'child') return reject('가족 집사는 가족 일을 챙기는 자녀가 신청해요. 부모님은 계속 무료예요.')
+  const payers = [...new Set(payerIds)].filter((id) => s.members.some((m) => m.id === id && m.role === 'child'))
+  if (!payers.includes(me.id)) payers.unshift(me.id)
+  return { ok: true, state: { ...s, plan: { kind: 'butler', since: ctx.now(), payerIds: payers } } }
+}
+
+export function stopButler(s: FamilyState): Outcome {
+  const me = s.members.find((m) => m.id === s.currentUserId)
+  if (me?.role !== 'child') return reject('자녀만 바꿀 수 있어요.')
+  return { ok: true, state: { ...s, plan: undefined } }
 }
