@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans CJK KR',sans-serif;background:#ddd;padding:20px;display:flex;flex-wrap:wrap;gap:20px}
+.c{width:400px;height:400px;overflow:hidden;position:relative;background:#fff}
+.phone{background:#f2f2f2;height:100%;padding:18px 16px}
+.bar{font-size:13px;color:#666;display:flex;justify-content:space-between;margin-bottom:14px}
+.ttl{font-size:17px;font-weight:700;color:#222;margin-bottom:14px}
+.inp{background:#fff;border:1px solid #ccc;border-radius:8px;height:46px;margin-bottom:10px;padding:12px;font-size:15px;color:#aaa}
+.btn{background:#3a73e8;color:#fff;border-radius:8px;height:46px;text-align:center;line-height:46px;font-weight:700}
+.err{color:#d33;font-size:13px;margin:6px 0 14px}
+.fridge{background:#e9e6df;height:100%;padding:26px}
+.cal{background:#fffdf6;box-shadow:0 3px 8px rgba(0,0,0,.25);padding:14px;transform:rotate(-2deg);height:330px}
+.cal h3{text-align:center;font-size:20px;color:#333;margin-bottom:8px}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.g div{height:50px;border:1px solid #e4dccb;font-size:11px;color:#777;padding:2px 3px;position:relative}
+.hand{font-family:'Noto Sans CJK KR';font-weight:700;color:#c23;font-size:10.5px;position:absolute;left:2px;top:15px;line-height:1.15;white-space:nowrap}
+.strike{text-decoration:line-through;color:#555}
+.mag{position:absolute;width:30px;height:30px;border-radius:50%;background:#ff5a5a;top:-10px;left:-8px;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.chat{background:#b9c7d6;height:100%;padding:14px 12px;font-size:14px}
+.hd{font-weight:700;font-size:15px;color:#223;margin-bottom:12px}
+.m{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}
+.av{width:34px;height:34px;border-radius:12px;background:#8aa;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.nm{font-size:11px;color:#334;margin-bottom:3px}
+.b{background:#fff;border-radius:10px;padding:8px 10px;max-width:250px;line-height:1.35}
+.me{justify-content:flex-end}.me .b{background:#ffd9d4}
+.t{font-size:10px;color:#556;align-self:flex-end}
+.log{background:#fff;height:100%;padding:18px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #eee}
+.row .n{font-size:16px;font-weight:700}.row .s{font-size:12px;color:#888}
+.miss{color:#e33}
+.ph{width:180px;height:150px;border-radius:10px;overflow:hidden;background:#eee}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.grid div{height:92px;background:#cfd6dd;background-size:cover;background-position:center}
+</style></head><body>
+
+<div class="c" id="d1"><div class="phone">
+<div class="bar"><span>오후 3:12</span><span>📶 🔋</span></div>
+<div class="ttl">계정에 로그인</div>
+<div class="inp">아이디 (이메일)</div>
+<div class="inp">●●●●●●</div>
+<div class="err">비밀번호가 올바르지 않습니다 (3회)</div>
+<div class="inp" style="color:#555">인증번호 6자리 입력 &nbsp; 02:41</div>
+<div class="btn">다음</div>
+<div style="text-align:center;font-size:12px;color:#3a73e8;margin-top:14px">비밀번호를 잊으셨나요?</div>
+</div></div>
+
+<div class="c" id="d2"><div class="fridge"><div class="cal"><div class="mag"></div><h3>12월</h3>
+<div class="g">
+<div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div>
+<div>8</div><div>9<span class="hand">약 타기</span></div><div>10</div><div>11</div><div>12<span class="hand"><span class="strike">병원10시</span><br>→11시!</span></div><div>13</div><div>14</div>
+<div>15</div><div>16</div><div>17</div><div>18<span class="hand">검진</span></div><div>19</div><div>20</div><div>21</div>
+<div>22</div><div>23</div><div>24</div><div>25</div><div>26</div><div>27</div><div>28</div>
+<div>29</div><div>30</div><div>31</div><div></div><div></div><div></div><div></div>
+</div></div></div></div>
+
+<div class="c" id="d3"><div class="log">
+<div class="ttl">최근 통화</div>
+<div class="row"><div class="av" style="background:#ff8a7a">엄</div><div><div class="n miss">엄마 (3)</div><div class="s">발신 · 응답 없음 · 오전 10:42</div></div></div>
+<div class="row"><div class="av" style="background:#ff8a7a">엄</div><div><div class="n miss">엄마</div><div class="s">발신 · 응답 없음 · 오전 10:15</div></div></div>
+<div class="row"><div class="av" style="background:#7a9">민</div><div><div class="n">민수</div><div class="s">발신 · 2분 · 오전 10:20</div></div></div>
+<div class="row"><div class="av" style="background:#ff8a7a">엄</div><div><div class="n">엄마</div><div class="s">수신 · 1분 · 오전 11:58</div></div></div>
+<div style="font-size:12px;color:#999;margin-top:14px">"검사 중이라 무음이었어"</div>
+</div></div>
+
+<div class="c" id="d4"><div class="chat">
+<div class="hd">가족 (4)</div>
+<div class="m"><div class="av">지</div><div><div class="nm">지현</div><div class="b">토요일 엄마 병원 누가 같이 가?</div></div><div class="t">오후 9:02</div></div>
+<div class="m"><div class="av" style="background:#7a9">민</div><div><div class="nm">민수</div><div class="b">나 반차 냈어</div></div><div class="t">오후 9:40</div></div>
+<div class="m me"><div class="t">오후 9:41</div><div class="b">어? 나도 냈는데 😅</div></div>
+<div class="m"><div class="av" style="background:#ff8a7a">엄</div><div><div class="nm">엄마</div><div class="b">한 사람만 와도 돼~</div></div><div class="t">오후 9:55</div></div>
+</div></div>
+
+<div class="c" id="d5"><div class="chat">
+<div class="hd">엄마</div>
+<div class="m"><div class="av" style="background:#ff8a7a">엄</div><div><div class="nm">엄마</div>
+<div class="ph" style="background:#e8e2d6;display:flex;align-items:flex-end;justify-content:center">
+<div style="width:70px;height:120px;background:#5b8fd1;border-radius:14px 14px 6px 6px;position:relative;margin-bottom:8px"><div style="position:absolute;top:-16px;left:22px;width:26px;height:20px;background:#2f5fa3;border-radius:4px"></div><div style="position:absolute;top:40px;left:8px;width:54px;height:36px;background:#fff;border-radius:4px;font-size:10px;text-align:center;line-height:36px;color:#2f5fa3;font-weight:700">세제</div></div></div>
+</div><div class="t">오전 8:10</div></div>
+<div class="m"><div class="av" style="background:#ff8a7a">엄</div><div><div class="b">이거 다 떨어졌다</div></div><div class="t">오전 8:10</div></div>
+<div class="m me"><div class="t">오후 12:31</div><div class="b">엄마 이거 몇 리터짜리야?<br>드럼용이야?</div></div>
+</div></div>
+
+<div class="c" id="d6"><div class="log" style="padding:12px">
+<div class="ttl" style="margin-bottom:8px">가족 채팅방 사진 · 동영상 <span style="color:#999;font-weight:400;font-size:13px">1,284</span></div>
+<div class="grid">
+<div style="background-image:url(sample-walk.jpg)"></div><div></div><div style="background:#d8cfc4"></div><div></div>
+<div style="background:#c9d3c6"></div><div style="background-image:url(sample-geranium.jpg)"></div><div></div><div style="background:#d6ccd6"></div>
+<div></div><div style="background:#cfc8bc"></div><div></div><div style="background:#c6d2d9"></div>
+</div>
+<div style="font-size:12px;color:#999;margin-top:10px">"운동회 사진 어디 갔지?"</div>
+</div></div>
+</body></html>
